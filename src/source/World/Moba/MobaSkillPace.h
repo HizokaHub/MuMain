@@ -1,13 +1,10 @@
 #pragma once
 
-// MOBA: the pace of the attacks of a Blade Knight family champion, which have a limited number of casts per cooldown (see MobaCooldowns on the server).
-// At a high attack speed their poses last 0.28 to 0.52 s, so holding the button spent the casts faster than the attacks could be seen, and Rageful Blow was
-// even sent twice for one pose. Each cast now takes one whole pose: the quick poses are stretched to a minimum time, and the next attack waits for it.
+// MOBA: Rageful Blow of a Blade Knight family champion was sent twice for one pose when the button was held (the second cast 0.2 s after the first, before the
+// pose of the echo had started), which doubled its damage. The next Rageful Blow now waits for its pose. The champion also refreshes the play speeds of the
+// poses on every cast: it never casts through the local code which did it, so they kept the attack speed of the moment of the login.
 namespace World::Moba::SkillPace
 {
-    // Slows the sword poses down to the minimum time of a cast. Call it after the play speeds of the player model are set.
-    void StretchPoses();
-
     // Whether the attack of the local hero has to wait for the pose of the cast before.
     bool IsBusy(int skill);
 

@@ -3,7 +3,7 @@
 #include "GameLogic/Combat/ClassAttack.h"
 #include "GameLogic/Combat/CombatTarget.h"
 #include "GameLogic/Combat/SkillCast.h" // per-class executors this dispatches to
-#include "World/Moba/MobaSkillPace.h"    // one whole pose per cast of the MOBA Blade Knight
+#include "World/Moba/MobaSkillPace.h"    // Rageful Blow of the MOBA Blade Knight waits for its pose
 #include "Character/CharacterManager.h"   // gCharacterManager
 
 // Includes mirror ZzzInterface.cpp, the unit this was extracted from.
