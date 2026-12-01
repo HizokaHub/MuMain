@@ -10,9 +10,8 @@ namespace World::Moba::SkillPace
 {
     namespace
     {
-        // The shortest a cast takes: five casts take three seconds, like the grace window the other families have. The longest
-        // effect of the quick attacks (Death Stab, 15 attack ticks of 40 ms) lasts this long too.
-        constexpr double MinimumCastMs = 600.0;
+        // The shortest a cast takes: five casts take five seconds (user decision, 2026-12-01; MobaCastPace on the server has the same time, which the bots keep too).
+        constexpr double MinimumCastMs = 1000.0;
 
         // Rageful Blow plays at a fixed speed (11 keys at 0.38), whatever the attack speed.
         constexpr double RagefulBlowCastMs = 1160.0;
@@ -85,7 +84,8 @@ namespace World::Moba::SkillPace
         if (!IsPacedHero() || castMs <= 0.0)
             return;
 
-        StretchPoses();
+        // The champion never casts through the local code which refreshes the play speeds, so they would keep the speed of the moment of the login.
+        SetAttackSpeed();
         s_sentAt = WorldTime;
         s_busyUntil = WorldTime + castMs;
     }
