@@ -117,7 +117,6 @@ namespace
 #include "Character/CSParts.h"
 #include "World/Moba/MobaFog.h"
 #include "World/Moba/MobaRushFx.h"
-#include "World/Moba/MobaSkillPace.h"
 #include "World/Moba/MobaCommander.h"   // RtsView (the commander's hero is not drawn)
 #include "World/Moba/MobaSummon.h"
 #include "World/Moba/MobaExtraPets.h"
@@ -1033,8 +1032,6 @@ void SetAttackSpeed()
     Models[MODEL_PLAYER].Actions[PLAYER_SKILL_ATT_UP_OURFORCES].PlaySpeed = 0.35f;
     Models[MODEL_PLAYER].Actions[PLAYER_SKILL_HP_UP_OURFORCES].PlaySpeed = 0.35f;
     Models[MODEL_PLAYER].Actions[PLAYER_RAGE_FENRIR_ATTACK_RIGHT].PlaySpeed = 0.25f + RageAttackSpeed;
-
-    World::Moba::SkillPace::StretchPoses();
 }
 
 void SetPlayerHighBowAttack(CHARACTER* c)

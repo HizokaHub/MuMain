@@ -28,6 +28,10 @@ namespace World::Moba::SkillPace
             PLAYER_ATTACK_SKILL_SWORD5, PLAYER_ATTACK_SKILL_WHEEL, PLAYER_ATTACK_DEATHSTAB, PLAYER_FENRIR_ATTACK_MAGIC,
         };
 
+        // A cast of the same skill within this time after the pose of the last one is a repeat (the button is held).
+        constexpr double RepeatSlackMs = 600.0;
+
+        int s_lastSkill = 0;
         double s_sentAt = 0.0;
         double s_busyUntil = 0.0;
 
@@ -74,8 +78,8 @@ namespace World::Moba::SkillPace
 
     bool IsBusy(int skill)
     {
-        // The second check frees the attacks if the world clock starts over.
-        return IsPacedHero() && CastMsOf(skill) > 0.0 && WorldTime < s_busyUntil && WorldTime >= s_sentAt;
+        // Only the same attack waits: another one follows at once, so the combo keeps the pace of the poses. The last check frees the attacks if the world clock starts over.
+        return IsPacedHero() && skill == s_lastSkill && CastMsOf(skill) > 0.0 && WorldTime < s_busyUntil && WorldTime >= s_sentAt;
     }
 
     void OnCastSent(int skill)
@@ -85,7 +89,13 @@ namespace World::Moba::SkillPace
             return;
 
         // The champion never casts through the local code which refreshes the play speeds, so they would keep the speed of the moment of the login.
+        // Only a repeated cast gets the stretched pose; a different attack (the steps of the combo) plays at its natural speed.
+        const bool repeated = skill == s_lastSkill && WorldTime >= s_sentAt && WorldTime - s_sentAt <= castMs + RepeatSlackMs;
         SetAttackSpeed();
+        if (repeated)
+            StretchPoses();
+
+        s_lastSkill = skill;
         s_sentAt = WorldTime;
         s_busyUntil = WorldTime + castMs;
     }
