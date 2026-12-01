@@ -352,7 +352,6 @@ void MoveMainScene()
     World::Moba::LaneWalls::Update();
     World::Moba::Fog::Update();
     World::Moba::Fog::ApplyToTerrainLight();
-    World::Moba::BaseAura::ApplyToTerrainLight();
 
     g_ConsoleDebug->UpdateMainScene();
 }
@@ -481,6 +480,10 @@ static void RenderGameWorld(BYTE& byWaterMap, int width, int height)
                 { FRAME_PROFILE_CPU_ONLY(Terrain); RenderTerrain(false); }
             }
     }
+
+    // MOBA: the stone floor of the two bases, over the terrain and under everything else (no-op outside the arena).
+    if (renderTerrain)
+        World::Moba::BaseAura::RenderFloor();
 
     if (!gMapManager.IsPKField() && !IsDoppelGanger2() && renderStatic)
         { FRAME_PROFILE(Objects); RenderObjects(); }

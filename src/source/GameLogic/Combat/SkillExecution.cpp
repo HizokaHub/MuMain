@@ -3,6 +3,7 @@
 #include "GameLogic/Combat/ClassAttack.h"
 #include "GameLogic/Combat/CombatTarget.h"
 #include "GameLogic/Combat/SkillCast.h" // per-class executors this dispatches to
+#include "World/Moba/MobaSkillPace.h"    // one whole pose per cast of the MOBA Blade Knight
 #include "Character/CharacterManager.h"   // gCharacterManager
 
 // Includes mirror ZzzInterface.cpp, the unit this was extracted from.
@@ -181,6 +182,11 @@ bool CanExecuteSkill(CHARACTER* c, ActionSkillType Skill, float Distance)
             && WorldTime >= g_MobaSkillCooldownGraceEnd[mobaNum])
         {
             MobaLogCastReject(mobaNum, L"cooldown", (g_MobaSkillCooldownEnd[mobaNum] - WorldTime) / 1000.0, 0.0);
+            return false;
+        }
+
+        if (World::Moba::SkillPace::IsBusy(mobaNum))
+        {
             return false;
         }
     }
@@ -369,6 +375,7 @@ static void MobaCastSkill(CHARACTER* c, int Skill)
         SendRequestMagic(Skill, targetKey);
     }
 
+    World::Moba::SkillPace::OnCastSent(Skill);
     c->SkillSuccess = true;
 }
 
