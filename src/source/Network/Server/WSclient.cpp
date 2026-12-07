@@ -1996,6 +1996,23 @@ void ReceiveNotice(const BYTE* ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x0D [ReceiveNotice(%ls)]", Text);
 }
 
+// MOBA arena: an instant move (respawn, teleport, dash) slides the model towards TargetX/Y for a few frames and then puts it
+// there. A walk that arrives during the slide overwrites TargetX/Y, so the model was dragged to the END of the new stretch and then
+// walked back to follow it from the start: it fell behind, hurried and jumped. The slide ends at its own destination first.
+static void LandMobaSlideBeforeWalk(CHARACTER* c)
+{
+    if (c->JumpTime <= 0)
+        return;
+
+    OBJECT* o = &c->Object;
+    o->Position[0] = (static_cast<float>(c->TargetX) + 0.5f) * TERRAIN_SCALE;
+    o->Position[1] = (static_cast<float>(c->TargetY) + 0.5f) * TERRAIN_SCALE;
+    o->Position[2] = RequestTerrainHeight(o->Position[0], o->Position[1]);
+    c->PositionX = c->TargetX;
+    c->PositionY = c->TargetY;
+    c->JumpTime = 0;
+}
+
 void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
 {
     auto fixedSize = sizeof(PMOVE_CHARACTER);
@@ -2031,6 +2048,11 @@ void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
     if (IsMonster(c))
     {
         MUHelper::g_MuHelper.AddTarget(Key, false);
+    }
+
+    if (gMapManager.WorldActive == WD_200_MOBA_ARENA && Key != HeroKey)
+    {
+        LandMobaSlideBeforeWalk(c);
     }
 
     c->TargetX = Data->TargetX;
