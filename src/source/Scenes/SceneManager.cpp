@@ -795,6 +795,26 @@ static void RenderFpsCounter()
     EndBitmap();
 }
 
+static constexpr ULONGLONG FPS_LOG_INTERVAL_MS = 5000;
+
+/**
+ * @brief config.ini [Render] LogFps=1: writes the average FPS to MuError.log every few seconds,
+ * so a slow machine can be measured without typing chat commands.
+ */
+static void LogFpsPeriodically()
+{
+    if (!g_LogFps)
+        return;
+
+    static ULONGLONG s_nextLog = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (now < s_nextLog)
+        return;
+
+    s_nextLog = now + FPS_LOG_INTERVAL_MS;
+    g_ErrorReport.Write(L"[FPS] %.1f (StreamUpload=%d)\r\n", FPS_AVG, static_cast<int>(g_StreamUploadMode));
+}
+
 static constexpr int STRESS_TEXT_X = 4;     // top-left corner: the minimap, party list and commander bar sit elsewhere
 static constexpr int STRESS_TEXT_Y = 4;
 
@@ -1240,6 +1260,7 @@ void MainScene(HDC hDC)
             RenderDebugInfo();
             RenderGLStats();
             RenderFpsCounter();
+            LogFpsPeriodically();
             RenderStressMeter();
             UI::Reconnect::RenderDialog();
 

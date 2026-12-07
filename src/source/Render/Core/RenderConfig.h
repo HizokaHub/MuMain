@@ -20,6 +20,20 @@ extern int g_MaxGLVersionMinor;
 // para los UBO, etc.) y se usan las de reserva, mas lentas pero que no dependen de drivers con errores.
 extern int g_SafeModeSetting;
 
+// Como se suben los datos que cambian en cada dibujado (vertices del dibujado inmediato y bloques
+// uniformes sin buffer persistente): config.ini [Render] StreamUpload. Hay drivers viejos
+// (AMD 15.201) donde glMapBufferRange cuesta tanto que deja el juego en pocos FPS.
+enum class StreamUploadMode
+{
+    MapRange = 0,       // glMapBufferRange sin sincronizar (por defecto)
+    SubData = 1,        // glBufferSubData
+    OrphanSubData = 2,  // glBufferData nuevo en cada subida de vertices + glBufferSubData
+};
+extern StreamUploadMode g_StreamUploadMode;
+
+// config.ini [Render] LogFps=1: anota los FPS en MuError.log cada pocos segundos.
+extern bool g_LogFps;
+
 // Fixed-function alpha test (GL_ALPHA_TEST/glAlphaFunc) state, mirrored for shader-side
 // `discard` (DXP-01). g_AlphaRef is what shaders should test against: -1.0f means alpha
 // test is currently disabled (no discard), otherwise it's the active GL_GREATER threshold.

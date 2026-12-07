@@ -427,8 +427,15 @@ size_t AppendBuffer(BufferHandle handle, const void* data, size_t sizeBytes)
     // GL_MAP_UNSYNCHRONIZED_BIT states the no-overlap invariant explicitly, so the driver
     // skips the wait. Core since GL 3.0 and therefore always present at GLP-08's GL >= 3.3
     // floor; the glBufferSubData path is kept as a fallback for a driver that fails the map.
+    // config.ini [Render] StreamUpload puede evitar el mapeo en drivers donde es carisimo.
+    if (g_StreamUploadMode == StreamUploadMode::OrphanSubData)
+    {
+        fn_glBufferData(GL_ARRAY_BUFFER, capacity, nullptr, GL_STREAM_DRAW);
+        writeOffset = 0;
+    }
+
     bool wrote = false;
-    if (fn_glMapBufferRange && fn_glUnmapBuffer)
+    if (g_StreamUploadMode == StreamUploadMode::MapRange && fn_glMapBufferRange && fn_glUnmapBuffer)
     {
         void* dst = fn_glMapBufferRange(GL_ARRAY_BUFFER, writeOffset, neededSize,
                                         GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT |
@@ -828,6 +835,13 @@ void UpdateUniformBlock(BufferHandle handle, const void* data, size_t sizeBytes)
     if (ring.persistent)
     {
         memcpy(static_cast<unsigned char*>(ring.mappedPtr) + writeOffset, data, sizeBytes);
+    }
+    else if (g_StreamUploadMode != StreamUploadMode::MapRange)
+    {
+        fn_glBindBuffer(GL_UNIFORM_BUFFER, ring.bufferId);
+        fn_glBufferSubData(GL_UNIFORM_BUFFER, writeOffset, (GLsizeiptr)sizeBytes, data);
+        fn_glBindBuffer(GL_UNIFORM_BUFFER, 0);
+        FrameProfiler::CountGLCall(FrameProfiler::Counter::BufferUpdates);
     }
     else
     {

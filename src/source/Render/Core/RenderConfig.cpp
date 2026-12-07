@@ -14,6 +14,10 @@ int g_MaxGLVersionMinor = 0;
 // See RenderConfig.h -- -1 = auto.
 int g_SafeModeSetting = -1;
 
+// See RenderConfig.h.
+StreamUploadMode g_StreamUploadMode = StreamUploadMode::MapRange;
+bool g_LogFps = false;
+
 // -1.0f = alpha test disabled; matches AlphaTestEnable's initial false state in ZzzOpenglUtil.cpp.
 float g_AlphaRef = -1.0f;
 // Matches BeginOpengl()'s default glAlphaFunc(GL_GREATER, 0.25f).
@@ -62,6 +66,14 @@ void InitRenderConfig()
     }
 
     g_SafeModeSetting = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"SafeMode", -1, configPath);
+
+    const int streamUpload = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"StreamUpload", 0, configPath);
+    if (streamUpload >= static_cast<int>(StreamUploadMode::MapRange) &&
+        streamUpload <= static_cast<int>(StreamUploadMode::OrphanSubData))
+    {
+        g_StreamUploadMode = static_cast<StreamUploadMode>(streamUpload);
+    }
+    g_LogFps = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"LogFps", 0, configPath) != 0;
 
     int sortParticleDraws =GetPrivateProfileIntW(CfgSections::CfgSectionRender, CfgKeys::CfgKeySortParticleDraws,
         CfgDefaults::CfgDefaultSortParticleDraws ? 1 : 0, configPath);
