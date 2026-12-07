@@ -134,7 +134,13 @@ namespace {
             g_Caps.vertexAttribBinding = false;
             g_Caps.programBinary = false;
             g_Caps.timerQuery = false;
-            g_ErrorReport.Write(L"[RHI_GL Caps] MODO SEGURO activado (%hs): sin buffer persistente ni funciones GL 4.x opcionales.\r\n", why);
+            // En AMD 15.201 mapear en cada dibujado deja el juego en 3 FPS.
+            if (!g_StreamUploadFromConfig)
+            {
+                g_StreamUploadMode = StreamUploadMode::SubData;
+            }
+            g_ErrorReport.Write(L"[RHI_GL Caps] MODO SEGURO activado (%hs): sin buffer persistente ni funciones GL 4.x opcionales, StreamUpload=%d.\r\n",
+                why, static_cast<int>(g_StreamUploadMode));
         }
     }
 }

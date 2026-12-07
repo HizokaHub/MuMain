@@ -16,6 +16,7 @@ int g_SafeModeSetting = -1;
 
 // See RenderConfig.h.
 StreamUploadMode g_StreamUploadMode = StreamUploadMode::MapRange;
+bool g_StreamUploadFromConfig = false;
 bool g_LogFps = false;
 
 // -1.0f = alpha test disabled; matches AlphaTestEnable's initial false state in ZzzOpenglUtil.cpp.
@@ -67,9 +68,10 @@ void InitRenderConfig()
 
     g_SafeModeSetting = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"SafeMode", -1, configPath);
 
-    const int streamUpload = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"StreamUpload", 0, configPath);
-    if (streamUpload >= static_cast<int>(StreamUploadMode::MapRange) &&
-        streamUpload <= static_cast<int>(StreamUploadMode::OrphanSubData))
+    const int streamUpload = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"StreamUpload", -1, configPath);
+    g_StreamUploadFromConfig = streamUpload >= static_cast<int>(StreamUploadMode::MapRange) &&
+        streamUpload <= static_cast<int>(StreamUploadMode::OrphanSubData);
+    if (g_StreamUploadFromConfig)
     {
         g_StreamUploadMode = static_cast<StreamUploadMode>(streamUpload);
     }

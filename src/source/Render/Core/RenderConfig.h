@@ -30,6 +30,8 @@ enum class StreamUploadMode
     OrphanSubData = 2,  // glBufferData nuevo en cada subida de vertices + glBufferSubData
 };
 extern StreamUploadMode g_StreamUploadMode;
+// true si config.ini trae un StreamUpload valido; sin el, el modo seguro elige SubData.
+extern bool g_StreamUploadFromConfig;
 
 // config.ini [Render] LogFps=1: anota los FPS en MuError.log cada pocos segundos.
 extern bool g_LogFps;
