@@ -120,6 +120,7 @@ namespace
 #include "World/Moba/MobaCommander.h"   // RtsView (the commander's hero is not drawn)
 #include "World/Moba/MobaSummon.h"
 #include "World/Moba/MobaExtraPets.h"
+#include "World/Moba/MobaWalkSync.h"
 #include "Render/Models/BoneManager.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "Core/Input/Input.h"
@@ -240,6 +241,15 @@ BOOL PlayMonsterSound(OBJECT* pObject)
         return TRUE;
     }
     return FALSE;
+}
+
+// MOBA arena: the walking speed the server sent for another champion, or 0 (own hero, monsters, other maps).
+static float MobaServerSpeed(const CHARACTER* c)
+{
+    if (c == Hero || c->Object.Kind != KIND_PLAYER || gMapManager.WorldActive != WD_200_MOBA_ARENA)
+        return 0.f;
+
+    return World::Moba::WalkSync::SpeedOf(c->Key, WorldTime);
 }
 
 void SetPlayerStop(CHARACTER* c)
@@ -462,6 +472,13 @@ void SetPlayerWalk(CHARACTER* c)
     if (c->SafeZone)
     {
         c->Run = 0;
+    }
+
+    // A champion that the server walks at running speed runs from the first step.
+    constexpr int RUNNING_FRAMES = 40;
+    if (MobaServerSpeed(c) >= World::Moba::WalkSync::RUN_SPEED)
+    {
+        c->Run = RUNNING_FRAMES;
     }
 
     ITEM* pItemBoots = &CharacterMachine->Equipment[EQUIPMENT_BOOTS];
@@ -6335,6 +6352,11 @@ void MoveCharacterVisual(CHARACTER* c, OBJECT* o)
 float CharacterMoveSpeed(CHARACTER* c)
 {
     OBJECT* o = &c->Object;
+    if (const float serverSpeed = MobaServerSpeed(c); serverSpeed > 0.f)
+    {
+        return serverSpeed * c->MobaPace;
+    }
+
     auto Speed = (float)c->MoveSpeed;
     if (o->Type == MODEL_PLAYER && o->Kind == KIND_PLAYER)
     {
@@ -6499,6 +6521,13 @@ namespace
             g_ErrorReport.Write(L"[MOBA-LAG] monsters=%d hurrying=%d snapped=%d worstLagTiles=%.1f worstMonsterIndex=%d | players=%d hurrying=%d snapped=%d worstLagTiles=%.1f\r\n",
                 s_mobaLag.monsters, s_mobaLag.hurrying, s_mobaLag.snapped, s_mobaLag.worst, s_mobaLag.worstMonsterIndex,
                 s_mobaLag.players, s_mobaLag.playersHurrying, s_mobaLag.playersSnapped, s_mobaLag.playersWorst);
+
+            const World::Moba::WalkSync::Stats walks = World::Moba::WalkSync::TakeStats();
+            if (walks.walks > 0)
+            {
+                g_ErrorReport.Write(L"[MOBA-WALKSYNC] walks=%d back=%d paceAvg=%.2f paceMax=%.2f\r\n",
+                    walks.walks, walks.back, walks.paceSum / static_cast<float>(walks.walks), walks.paceMax);
+            }
         }
 
         s_mobaLag = MobaLagStats{};
@@ -6610,7 +6639,8 @@ void MoveMonsterClient(CHARACTER* c, OBJECT* o)
             if (mobaMonster)
             {
                 const float lag = MobaMonsterLagTiles(c);
-                if (lag > MOBA_MONSTER_HURRY_TILES)
+                // A champion with a known speed recovers its lag with the pace of the stretch (see CharacterMoveSpeed).
+                if (lag > MOBA_MONSTER_HURRY_TILES && MobaServerSpeed(c) <= 0.f)
                 {
                     steps = lag > MOBA_MONSTER_HURRY_FAR_TILES ? 3 : 2;
                     if (o->Kind == KIND_PLAYER)

@@ -96,6 +96,7 @@
 #include "World/Moba/MobaRoom.h"
 #include "World/Moba/MobaRoomList.h"
 #include "World/Moba/MobaMinimapCreeps.h"
+#include "World/Moba/MobaWalkSync.h"
 #include "World/Moba/MobaGoldenDots.h"
 #include "World/Moba/MobaAnnouncer.h"
 #include "World/Moba/MobaPing.h"
@@ -2035,6 +2036,13 @@ void ReceiveMoveCharacter(std::span<const BYTE> ReceiveBuffer)
     c->TargetX = Data->TargetX;
     c->TargetY = Data->TargetY;
     c->MobaChunkLen = static_cast<BYTE>(pathNum);
+    if (gMapManager.WorldActive == WD_200_MOBA_ARENA && Key != HeroKey && o->Kind == KIND_PLAYER)
+    {
+        c->MobaPace = World::Moba::WalkSync::PaceFor(
+            { o->Position[0] / TERRAIN_SCALE - 0.5f, o->Position[1] / TERRAIN_SCALE - 0.5f },
+            { static_cast<float>(Data->SourceX), static_cast<float>(Data->SourceY) },
+            { static_cast<float>(Data->TargetX), static_cast<float>(Data->TargetY) });
+    }
     c->TargetAngle = Data->PathMetadata >> 4;
 
     g_ConsoleDebug->Write(MCD_RECEIVE, L"ID : %ls | sX : %d | sY : %d | tX : %d | tY : %d", c->ID, Data->SourceX, Data->SourceY, c->TargetX, c->TargetY);
@@ -14304,6 +14312,26 @@ static void ReceiveMobaMinimapCreeps(std::span<const BYTE> packet)
     World::Moba::MinimapCreeps::Set(std::move(dots));
 }
 
+// Handles packet C2 D5 37: the walking speed of the other champions. Layout after the header: count(u16 LE), count * (key u16 LE, speed * 10).
+static void ReceiveMobaWalkSpeeds(std::span<const BYTE> packet)
+{
+    constexpr float SPEED_SCALE = 10.f;
+    MobaPacketReader reader(packet, MobaC2HeaderLength);
+    WORD count = 0;
+    if (!reader.ReadWord(count))
+        return;
+
+    for (int i = 0; i < count; ++i)
+    {
+        WORD key = 0;
+        BYTE speed = 0;
+        if (!reader.ReadWord(key) || !reader.ReadByte(speed))
+            return;
+
+        World::Moba::WalkSync::SetSpeed(key, static_cast<float>(speed) / SPEED_SCALE, WorldTime);
+    }
+}
+
 // Handles packet C2 D5 31: the living golden monsters for the minimap and the scoreboard. Layout after the header: count(u16 LE), count * (tileX, tileY, tier).
 static void ReceiveMobaGoldenDots(std::span<const BYTE> packet)
 {
@@ -15334,6 +15362,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x34:
             World::Moba::DamageDir::Receive(ReceiveBuffer);
+            break;
+        case 0x37:
+            ReceiveMobaWalkSpeeds(received_span);
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);

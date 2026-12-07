@@ -84,6 +84,7 @@ void CHARACTER::Initialize()
     Hit = 0;
     MoveSpeed = 0;
     MobaChunkLen = 0;
+    MobaPace = 1.f;
     MobaBaseScale = 0.f;
     MobaScaleKey = 0;
     MobaExtraMask = 0;
