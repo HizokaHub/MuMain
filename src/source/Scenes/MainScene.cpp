@@ -132,6 +132,7 @@ static bool ShouldRenderLeaves()
  */
 static void InitializeMainScene()
 {
+    g_MobaLevel = 0;    // the server sends the champion state again if this character is in a match
     g_pMainFrame->ResetSkillHotKey();
 
     g_ConsoleDebug->Write(MCD_NORMAL, L"Join the game with the following character: %ls", CharactersClient[SelectedHero].ID);

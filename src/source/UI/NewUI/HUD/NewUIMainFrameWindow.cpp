@@ -28,6 +28,7 @@
 #include "Character/CharacterManager.h"
 #include "GameLogic/Skills/SkillManager.h"
 #include "UI/NewUI/HUD/Skills/SkillTooltip.h"
+#include "UI/NewUI/HUD/Skills/MobaSkillBarMemory.h"
 #include "Network/Server/WSclient.h" // g_MobaLevel / g_MobaExp (MOBA HUD exp bar)
 #include "World/Moba/MobaGoldenDots.h"   // golden monsters alive (scoreboard counter)
 #include "UI/NewUI/Dialogs/MobaPetHud.h"   // CMobaPetHud::ReservedHeight (the skill window moves over the pet badges)
@@ -41,6 +42,12 @@
 #ifdef PBG_ADD_INGAMESHOP_UI_MAINFRAME
 #include "GameShop/InGameShopSystem.h"
 #endif //PBG_ADD_INGAMESHOP_UI_MAINFRAME
+
+namespace
+{
+    UI::Skills::MobaSkillBarMemory s_mobaSkillBarMemory;   // outlives the reconnect, which empties the bar
+    bool s_mobaBarFilled = false;                          // the default MOBA bar is filled once per emptied bar
+}
 
 SEASON3B::CNewUIMainFrameWindow::CNewUIMainFrameWindow()
 {
@@ -1749,6 +1756,7 @@ void SEASON3B::CNewUISkillList::Reset()
         m_iHotKeySkillType[i] = -1;
     }
 
+    s_mobaBarFilled = false;
     m_EventState = EVENT_NONE;
 }
 
@@ -2439,6 +2447,11 @@ void SEASON3B::CNewUISkillList::UseHotKey(int iHotKey)
 
 bool SEASON3B::CNewUISkillList::Update()
 {
+    if (g_MobaLevel > 0 && CharacterAttribute != nullptr)
+    {
+        s_mobaSkillBarMemory.Sync(m_iHotKeySkillType, CharacterAttribute->Skill);
+    }
+
     EnsureMobaDefaultBar();
 
     if (IsArrayIn(Hero->CurrentSkill) == true)
@@ -2466,15 +2479,13 @@ bool SEASON3B::CNewUISkillList::Update()
 
 void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
 {
-    static bool s_filled = false;
-
     if (g_MobaLevel <= 0 || CharacterAttribute == nullptr)
     {
-        s_filled = false;
+        s_mobaBarFilled = false;
         return;
     }
 
-    if (s_filled)
+    if (s_mobaBarFilled)
     {
         return;
     }
@@ -2483,7 +2494,7 @@ void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
     {
         if (m_iHotKeySkillType[i] != -1)
         {
-            s_filled = true; // player already has a bar set up
+            s_mobaBarFilled = true; // player already has a bar set up
             return;
         }
     }
@@ -2506,7 +2517,7 @@ void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
         m_iHotKeySkillType[k++] = j;
     }
 
-    s_filled = true;
+    s_mobaBarFilled = k > 1;   // with no skills yet (the list is still on its way) it tries again
 }
 
 void SEASON3B::CNewUISkillList::RenderCurrentSkillAndHotSkillList()
