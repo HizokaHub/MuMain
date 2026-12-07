@@ -26,6 +26,7 @@
 #include "Render/Models/ZzzBMD.h"
 #include "Render/Shaders/ItemSpecularShader.h"
 #include "Render/Core/RenderConfig.h"
+#include "Render/Core/GdiPresenter.h"
 #include "Render/Core/GlobalUBO.h"
 #include "Render/Core/SceneUBO.h"
 #include "Render/Core/BoneUBO.h"
@@ -238,6 +239,15 @@ static void MaybeCaptureFrame()
 }
 #endif
 
+static bool UseGdiPresent()
+{
+#ifdef _WIN32
+    return g_GdiPresent && g_bUseWindowMode == TRUE;
+#else
+    return false;
+#endif
+}
+
 // Present the current frame. SDL owns the window/GL context, so GL swapping goes through
 // SDL_GL_SwapWindow instead of the Win32 ::SwapBuffers (issue #442). This is the one place all
 // of this file's/LoadingScene.cpp's/SceneManager.cpp's/UIMng.cpp's present call sites funnel
@@ -253,6 +263,11 @@ void PlatformSwapBuffers()
         IR::Flush();
 #ifndef _WIN32
         MaybeCaptureFrame();
+#else
+        if (UseGdiPresent() && Render::Present::Gdi::PresentBackBuffer(g_hWnd))
+        {
+            return;
+        }
 #endif
         SDL_GL_SwapWindow(g_sdlWindow);
     }
@@ -1975,7 +1990,14 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine, int nC
     g_ErrorReport.AddSeparator();
 
     InitVSync();
-    if (IsVSyncAvailable())
+    if (UseGdiPresent())
+    {
+        // Sin intercambio de buffers el VSync no frena: se limita al refresco del monitor.
+        DisableVSync();
+        SetTargetFps(GetFPSLimit());
+        g_ErrorReport.Write(L"[Render] GdiPresent activo: la ventana se copia con GDI.\r\n");
+    }
+    else if (IsVSyncAvailable())
     {
         if (EnableVSync())
             SetTargetFps(-1); // VSync engaged - it paces frames, no separate cap needed

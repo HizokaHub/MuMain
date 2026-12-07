@@ -36,6 +36,10 @@ extern bool g_StreamUploadFromConfig;
 // config.ini [Render] LogFps=1: anota los FPS en MuError.log cada pocos segundos.
 extern bool g_LogFps;
 
+// config.ini [Render] GdiPresent=1: en modo ventana, copia cada cuadro con GDI (GdiPresenter.h)
+// en lugar de intercambiar buffers. Solo para equipos donde la ventana sale negra.
+extern bool g_GdiPresent;
+
 // Fixed-function alpha test (GL_ALPHA_TEST/glAlphaFunc) state, mirrored for shader-side
 // `discard` (DXP-01). g_AlphaRef is what shaders should test against: -1.0f means alpha
 // test is currently disabled (no discard), otherwise it's the active GL_GREATER threshold.

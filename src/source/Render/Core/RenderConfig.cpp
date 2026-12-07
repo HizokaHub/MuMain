@@ -18,6 +18,7 @@ int g_SafeModeSetting = -1;
 StreamUploadMode g_StreamUploadMode = StreamUploadMode::MapRange;
 bool g_StreamUploadFromConfig = false;
 bool g_LogFps = false;
+bool g_GdiPresent = false;
 
 // -1.0f = alpha test disabled; matches AlphaTestEnable's initial false state in ZzzOpenglUtil.cpp.
 float g_AlphaRef = -1.0f;
@@ -76,6 +77,7 @@ void InitRenderConfig()
         g_StreamUploadMode = static_cast<StreamUploadMode>(streamUpload);
     }
     g_LogFps = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"LogFps", 0, configPath) != 0;
+    g_GdiPresent = GetPrivateProfileIntW(CfgSections::CfgSectionRender, L"GdiPresent", 0, configPath) != 0;
 
     int sortParticleDraws =GetPrivateProfileIntW(CfgSections::CfgSectionRender, CfgKeys::CfgKeySortParticleDraws,
         CfgDefaults::CfgDefaultSortParticleDraws ? 1 : 0, configPath);
