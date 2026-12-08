@@ -4,6 +4,7 @@
 
 #include "stdafx.h"
 #include "World/Moba/MobaMusic.h"
+#include "World/Moba/MobaBench.h"
 #include "World/Moba/MobaStressMeter.h"
 #include "Core/Input/KeyState.h"
 #include <vector>
@@ -1325,6 +1326,7 @@ void MainScene(HDC hDC)
 void RenderScene(HDC hDC)
 {
     World::Moba::StressMeter::BeginFrame();
+    World::Moba::Bench::Update();
     CalcFPS();
     UpdateSceneState();
     World::Moba::StressMeter::MarkUpdateDone();

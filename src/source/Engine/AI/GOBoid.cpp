@@ -22,6 +22,7 @@
 #include "Camera/CameraMove.h"
 #include "UI/NewUI/NewUISystem.h"
 #include "Scenes/MainScene.h"
+#include "World/Moba/MobaBench.h"
 
 int EnableEvent = 0;
 
@@ -149,6 +150,7 @@ void CreateMount(int Type, vec3_t Position, OBJECT* Owner, int SubType, int Link
             return;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Mount);
 }
 
 bool MoveMount(OBJECT* o, bool bForceRender)

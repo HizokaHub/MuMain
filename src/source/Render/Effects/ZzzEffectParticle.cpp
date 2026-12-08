@@ -21,6 +21,7 @@
 #include "Render/Effects/ParticleDrawOrder.h"
 #include "Render/Core/RenderConfig.h"
 #include "Scenes/MainScene.h"
+#include "World/Moba/MobaBench.h"
 
 vec3_t g_vParticleWind = { 0.0f, 0.0f, 0.0f };
 vec3_t g_vParticleWindVelo = { 0.0f, 0.0f, 0.0f };
@@ -3835,6 +3836,7 @@ int CreateParticle(int Type, vec3_t Position, vec3_t Angle, vec3_t Light, int Su
             return i;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Particle);
     return false;
 }
 

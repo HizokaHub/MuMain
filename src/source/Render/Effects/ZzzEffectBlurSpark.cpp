@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include "World/Moba/MobaBench.h"
 
 namespace
 {
@@ -139,6 +140,10 @@ void CreateBlur(CHARACTER* Owner, vec3_t p1, vec3_t p2, vec3_t Light, int Type, 
         freeBlur->LifeTime = Short ? 15 : MAX_BLUR_LIFETIME;
         freeBlur->SubType = SubType;
         AddBlur(freeBlur, p1, p2, Light, Type);
+    }
+    else
+    {
+        World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Blur);
     }
 }
 
@@ -309,6 +314,10 @@ void CreateObjectBlur(OBJECT* Owner, vec3_t p1, vec3_t p2, vec3_t Light, int Typ
         freeBlur->SubType = SubType;
 
         AddObjectBlur(freeBlur, p1, p2, Light, Type);
+    }
+    else
+    {
+        World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Blur);
     }
 }
 

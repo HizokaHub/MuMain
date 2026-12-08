@@ -36,6 +36,7 @@
 #include "Render/Shaders/PassthroughShader.h"
 #include "Core/Utilities/FrameProfiler.h"
 #include <SDL3/SDL.h>
+#include "World/Moba/MobaBench.h"
 
 #ifndef APIENTRY
 #define APIENTRY
@@ -2469,6 +2470,9 @@ void BMD::AddMeshShadowTriangles(const int blendMesh, const int hiddenMesh, cons
 
 void BMD::RenderBodyShadow(const int blendMesh, const int hiddenMesh, const int startMeshNumber, const int endMeshNumber, void* pClothes, const int clothesCount)
 {
+    if (World::Moba::Bench::ShadowsDisabled())
+        return;
+
     if (!g_pOption->GetRenderAllEffects())
     {
         return;

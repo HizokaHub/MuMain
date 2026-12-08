@@ -135,6 +135,7 @@ namespace
 #include "GameLogic/Combat/DuelMgr.h"
 #include "GameLogic/Social/MonkSystem.h"
 #include "UI/NewUI/NewUISystem.h"
+#include "World/Moba/MobaBench.h"
 
 CHARACTER* CharactersClient;
 CHARACTER CharacterView;
@@ -12344,6 +12345,7 @@ CHARACTER* CreateCharacter(int Key, int Type, unsigned char PositionX, unsigned 
     }
 
     ++g_CharacterSlotOverflowCount;
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Character);
     return &CharactersClient[MAX_CHARACTERS_CLIENT];
 }
 

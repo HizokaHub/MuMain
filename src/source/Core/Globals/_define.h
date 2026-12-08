@@ -107,7 +107,8 @@ enum EPathDirection
 //struct
 #define MAX_BOIDS         40
 #define MAX_FISHS         10
-#define MAX_MOUNTS    10
+// Each character can own the mount it wears plus the MOBA extra angel and imp, so this list can never be the one that runs out.
+#define MAX_MOUNTS    (MAX_CHARACTERS_CLIENT * 3)
 //bodypart
 #define BODYPART_HEAD   0
 #define BODYPART_HELM   1
@@ -468,7 +469,7 @@ constexpr int ITEM_GROUP_ETC = 15;
 //////////////////////////////////////////_effect end_//////////////////////////////////////////////////////
 //////////////////////////////////////////_character start_//////////////////////////////////////////////////
 
-#define MAX_CHARACTERS_CLIENT  400
+#define MAX_CHARACTERS_CLIENT  1000
 #define MAX_CHARACTERS_SERVER  10
 #define MAX_CHARACTERS_PER_ACCOUNT 5
 

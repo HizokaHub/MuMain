@@ -14,6 +14,7 @@
 #include "Audio/DSPlaySound.h"
 #include "Network/Server/WSclient.h"
 #include "UI/NewUI/NewUISystem.h"
+#include "World/Moba/MobaBench.h"
 
 PARTICLE  Points[MAX_POINTS];
 
@@ -45,6 +46,7 @@ void CreatePoint(vec3_t Position, int Value, vec3_t Color, float scale, bool bMo
             return;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Point);
 }
 
 

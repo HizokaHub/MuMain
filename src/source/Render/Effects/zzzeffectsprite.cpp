@@ -17,6 +17,7 @@
 #include "Scenes/MainScene.h"
 
 #include <algorithm>
+#include "World/Moba/MobaBench.h"
 
 namespace
 {
@@ -64,6 +65,7 @@ int CreateSprite(int Type, vec3_t Position, float Scale, vec3_t Light, OBJECT* O
             return i;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Sprite);
     return false;
 }
 

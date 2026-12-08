@@ -21,6 +21,7 @@
 #include "Network/Server/WSclient.h"
 #include "GameLogic/Pets/CSPetSystem.h"
 #include "Scenes/MainScene.h"
+#include "World/Moba/MobaBench.h"
 
 extern float g_fBoneSave[10][3][4];
 extern int   EditFlag;
@@ -2758,6 +2759,7 @@ void CreateJoint(int Type, vec3_t Position, vec3_t TargetPosition, vec3_t Angle,
             return;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Joint);
 }
 
 void DeleteJoint(int Type, OBJECT* Target, int SubType)

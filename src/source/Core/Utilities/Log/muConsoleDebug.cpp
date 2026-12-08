@@ -20,6 +20,7 @@
 #include "Scenes/SceneManager.h"
 #include "Scenes/MainScene.h"
 #include "UI/NewUI/NewUISystem.h"
+#include "World/Moba/MobaBench.h"
 #include "World/Moba/MobaStressMeter.h"
 
 #ifdef _EDITOR
@@ -86,6 +87,9 @@ void CmuConsoleDebug::UpdateMainScene()
 
 bool CmuConsoleDebug::CheckCommand(const std::wstring& strCommand)
 {
+    if (World::Moba::Bench::Command(strCommand))
+        return true;
+
     if (strCommand.compare(L"$fpscounter on") == 0)
     {
         SetShowFpsCounter(true);

@@ -23,6 +23,7 @@
 #include "UI/NewUI/NewUISystem.h"
 #include "Engine/Object/ZzzInterface.h"
 #include "Scenes/MainScene.h"
+#include "World/Moba/MobaBench.h"
 
 PARTICLE  Particles[MAX_PARTICLES];
 #ifdef DEVIAS_XMAS_EVENT
@@ -6228,6 +6229,7 @@ void CreateEffect(int Type, vec3_t Position, vec3_t Angle, vec3_t Light, int Sub
             return;
         }
     }
+    World::Moba::Bench::CountDrop(World::Moba::Bench::Pool::Effect);
 }
 
 void MoveParticle(OBJECT* o, int Turn)
