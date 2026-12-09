@@ -5,6 +5,8 @@
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"     // SelectedCharacter
 #include "World/MapInfra/MapManager.h"      // gMapManager, WD_200_MOBA_ARENA
+#include "Render/Terrain/ZzzLodTerrain.h"   // RenderTerrainAlphaBitmap
+#include "Render/Textures/ZzzOpenglUtil.h"   // EnableAlphaBlendMinus
 #include "World/Moba/MobaFog.h"
 
 #include <algorithm>
@@ -31,6 +33,10 @@ namespace
 
     // A player that was complete keeps its place unless another one is clearly nearer (distance scaled by this).
     constexpr float KEEP_FULL_BIAS = 0.75f;
+
+    // The ground spot: how dark at its centre and how wide (in tiles) for a character of scale 1.
+    constexpr float BLOB_STRENGTH = 1.0f;
+    constexpr float BLOB_TILES = 1.3f;
 
     struct Candidate
     {
@@ -155,6 +161,23 @@ Tier Current()
 void SetCurrent(Tier tier)
 {
     s_current = tier;
+}
+
+void RenderBlobShadow(const CHARACTER* character)
+{
+    if (character == nullptr)
+        return;
+
+    // Same strength as the planar shadow (50 % black), following the character's own transparency; one decal about the size of its footprint.
+    const OBJECT& o = character->Object;
+    const float strength = BLOB_STRENGTH * std::clamp(o.Alpha, 0.f, 1.f);
+    if (strength <= 0.01f)
+        return;
+
+    vec3_t darkness = { strength, strength, strength };
+    EnableAlphaBlendMinus();
+    RenderTerrainAlphaBitmap(BITMAP_LIGHT, o.Position[0], o.Position[1], BLOB_TILES * o.Scale, BLOB_TILES * o.Scale, darkness);
+    DisableAlphaBlend();
 }
 
 int Level()

@@ -2474,8 +2474,8 @@ void BMD::RenderBodyShadow(const int blendMesh, const int hiddenMesh, const int 
     if (World::Moba::Bench::ShadowsDisabled() || World::Moba::Bench::PlanarShadowSkipped())
         return;
 
-    // Automatic crowd mode: the characters far from the view cast no shadow.
-    if (Render::Effects::CrowdMode::Current() == Render::Effects::CrowdMode::Tier::Minimal)
+    // Automatic crowd mode: the characters it reduces cast no planar shadow (RenderCharactersClient paints one soft spot instead).
+    if (Render::Effects::CrowdMode::Current() != Render::Effects::CrowdMode::Tier::Full)
         return;
 
     if (!g_pOption->GetRenderAllEffects())

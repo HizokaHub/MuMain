@@ -11724,11 +11724,10 @@ void RenderCharactersClient()
                 else
                     RenderCharacter(c, o, true);
                 World::Moba::Bench::SetDrawingOtherCharacter(false);
-                if (simpleShadow)
-                {
-                    vec3_t decalLight = { 0.35f, 0.35f, 0.35f };
-                    RenderTerrainAlphaBitmap(BITMAP_LIGHT, o->Position[0], o->Position[1], 0.6f, 0.6f, decalLight, 0.f, 1.f);
-                }
+                // Crowd mode (and the load test flag): one soft spot on the ground in place of the planar shadows RenderBodyShadow skipped.
+                if ((simpleShadow || Render::Effects::CrowdMode::TierOf(c) != Render::Effects::CrowdMode::Tier::Full)
+                    && g_pOption->GetRenderAllEffects() && !World::Moba::Bench::ShadowsDisabled())
+                    Render::Effects::CrowdMode::RenderBlobShadow(c);
 
                 if (o->Type == MODEL_PLAYER)
                     battleCastle::CreateBattleCastleCharacter_Visual(c, o);

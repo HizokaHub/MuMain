@@ -55,8 +55,8 @@ namespace World::Moba::Bench
     // True while a step measures without character shadows.
     bool ShadowsDisabled();
 
-    // "sombrasimple" (load test only): the other characters cast no planar shadow of their body, wings and weapons; the draw loop paints one
-    // ground decal under each instead (a prototype to measure the cost, the decal is not meant to look like a shadow).
+    // "sombrasimple" (load test): every other character gets the crowd mode's ground spot (CrowdMode::RenderBlobShadow) instead of its planar
+    // shadows, whatever its tier.
     bool SimpleShadows();
     void SetDrawingOtherCharacter(bool other);
     bool PlanarShadowSkipped();
