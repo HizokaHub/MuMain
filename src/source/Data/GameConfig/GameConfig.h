@@ -75,6 +75,10 @@ public:
     bool GetReducedEffects() const { return m_reducedEffects; }
     void SetReducedEffects(bool v) { m_reducedEffects = v; }
 
+    // Automatic crowd mode (Render::Effects::CrowdMode): with many players on screen the ones far from the view get a cheaper picture.
+    // On by default; [UI] AutoCrowdMode=0 in the config file turns it off.
+    bool GetAutoCrowdMode() const { return m_autoCrowdMode; }
+
     // Chat commands - the favourites and the named templates of the command
     // window. They belong to the installation, not to a character.
     // A template is stored as "name|command|value|value|...".
@@ -142,6 +146,7 @@ private:
     std::wstring m_fontSelection;
     int m_mobaFontSize = 1;
     bool m_reducedEffects = false;
+    bool m_autoCrowdMode = true;
 
     int m_zoom;
 

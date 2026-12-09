@@ -18,6 +18,7 @@
 #include "Engine/AI/ZzzAI.h"
 #include "SMD.h"
 #include "Render/Effects/ZzzEffect.h"
+#include "Render/Effects/CrowdMode.h"
 #include "Render/Shaders/ItemSpecularShader.h"
 #include "Render/Shaders/PlanarShadowShader.h"
 #include "Render/Shaders/BMDMeshShader.h"
@@ -2471,6 +2472,10 @@ void BMD::AddMeshShadowTriangles(const int blendMesh, const int hiddenMesh, cons
 void BMD::RenderBodyShadow(const int blendMesh, const int hiddenMesh, const int startMeshNumber, const int endMeshNumber, void* pClothes, const int clothesCount)
 {
     if (World::Moba::Bench::ShadowsDisabled())
+        return;
+
+    // Automatic crowd mode: the characters far from the view cast no shadow.
+    if (Render::Effects::CrowdMode::Current() == Render::Effects::CrowdMode::Tier::Minimal)
         return;
 
     if (!g_pOption->GetRenderAllEffects())

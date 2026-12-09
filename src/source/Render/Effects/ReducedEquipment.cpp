@@ -2,6 +2,7 @@
 #include "Render/Effects/ReducedEquipment.h"
 
 #include "Engine/Object/ZzzCharacter.h"
+#include "Render/Effects/CrowdMode.h"
 
 #include <algorithm>
 
@@ -36,15 +37,28 @@ bool Enabled()
 ScopedLevelCap::ScopedLevelCap(CHARACTER* character)
 {
     static_assert(SLOT_COUNT == HAND_COUNT + MAX_BODYPART);
-    if (!s_enabled || SceneFlag != MAIN_SCENE || character == Hero)
+    if (SceneFlag != MAIN_SCENE || character == Hero)
+        return;
+
+    // The option caps everybody; the crowd mode also takes away the excellent glow of the ones it reduces.
+    const CrowdMode::Tier tier = CrowdMode::TierOf(character);
+    const bool crowded = tier != CrowdMode::Tier::Full;
+    if (!s_enabled && !crowded)
         return;
 
     m_character = character;
+    m_crowded = crowded;
+    if (crowded)
+        CrowdMode::SetCurrent(tier);
+
     for (int slot = 0; slot < SLOT_COUNT; ++slot)
     {
-        BYTE& level = Slot(*character, slot).Level;
-        m_levels[slot] = level;
-        level = std::min(level, MAX_SHOWN_LEVEL);
+        PART_t& part = Slot(*character, slot);
+        m_levels[slot] = part.Level;
+        m_excellent[slot] = part.ExcellentFlags;
+        part.Level = std::min(part.Level, MAX_SHOWN_LEVEL);
+        if (crowded)
+            part.ExcellentFlags = 0;
     }
 }
 
@@ -54,7 +68,13 @@ ScopedLevelCap::~ScopedLevelCap()
         return;
 
     for (int slot = 0; slot < SLOT_COUNT; ++slot)
-        Slot(*m_character, slot).Level = static_cast<BYTE>(m_levels[slot]);
+    {
+        PART_t& part = Slot(*m_character, slot);
+        part.Level = static_cast<BYTE>(m_levels[slot]);
+        part.ExcellentFlags = static_cast<BYTE>(m_excellent[slot]);
+    }
+    if (m_crowded)
+        CrowdMode::SetCurrent(CrowdMode::Tier::Full);
 }
 
 }

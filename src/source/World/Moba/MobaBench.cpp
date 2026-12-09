@@ -9,6 +9,7 @@
 #include "GameLogic/Pets/w_PetProcess.h"
 #include "Network/Server/WSclient.h"
 #include "Render/Effects/EffectBudget.h"
+#include "Render/Effects/CrowdMode.h"
 #include "Render/Effects/ReducedEquipment.h"
 #include "Scenes/MainScene.h"
 #include "World/Moba/MobaBenchProfile.h"
@@ -104,6 +105,7 @@ namespace
         bool skillModels = true;
         unsigned disabledFeatures = 0;          // bit n = Feature n is not drawn
         bool reducedEffects = false;
+        bool crowdMode = false;     // "multitud": the automatic crowd mode stays on (a step measures without it otherwise)
         bool reservation = true;
         bool profile = false;
     };
@@ -114,6 +116,7 @@ namespace
     std::array<long long, POOL_COUNT> s_decorationDrops{};      // the part of s_drops that was only decoration
     std::array<long long, POOL_COUNT> s_decorationDropsAtStart{};
     bool s_reducedBeforeTest = false;
+    bool s_crowdBeforeTest = true;
     std::array<long long, POOL_COUNT> s_skillCreated{};         // what entered the lists and was not decoration
     std::array<long long, POOL_COUNT> s_skillCreatedAtStart{};
     bool s_shadowsDisabled = false;
@@ -391,6 +394,7 @@ namespace
             else if (ReadDisabledFeature(word, config) || ReadHiddenPart(word, config) || ReadNumberedFlag(word, config))
                 continue;
             else if (word == L"reducidos") config.reducedEffects = true;
+            else if (word == L"multitud") config.crowdMode = true;
             else if (word == L"sinreserva") config.reservation = false;
             else if (word == L"perfil") config.profile = true;
             else if (word == L"sinexc") config.excellent = false;
@@ -412,8 +416,12 @@ namespace
     void Start(const Config& config)
     {
         if (!s_spawned)
+        {
             s_reducedBeforeTest = Render::Effects::ReducedEquipment::Enabled();
+            s_crowdBeforeTest = Render::Effects::CrowdMode::Enabled();
+        }
         Render::Effects::ReducedEquipment::SetEnabled(config.reducedEffects);
+        Render::Effects::CrowdMode::SetEnabled(config.crowdMode);
         Profile::Stop();
         s_current = config;
         ApplyToggles(config);
@@ -429,7 +437,10 @@ namespace
     void Stop()
     {
         if (s_spawned)
+        {
             Render::Effects::ReducedEquipment::SetEnabled(s_reducedBeforeTest);
+            Render::Effects::CrowdMode::SetEnabled(s_crowdBeforeTest);
+        }
         Profile::Stop();
         s_running = false;
         s_spawned = false;
@@ -466,6 +477,8 @@ namespace
             s_current.name.c_str(), s_current.copies, s_current.tier, average, 1000.0 / average, s_frameMs[rank], max,
             static_cast<int>(s_frameMs.size()), s_drawnSum / s_frameMs.size(), s_aliveLast,
             drops[0], drops[1], drops[2], drops[3], drops[4], drops[5], drops[6], drops[7]);
+        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls crowd level=%d players=%d\r\n", s_current.name.c_str(),
+            Render::Effects::CrowdMode::Level(), Render::Effects::CrowdMode::PlayerCount());
         g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls decorationDrops particles=%lld sprites=%lld joints=%lld effects=%lld\r\n",
             s_current.name.c_str(), decoration[static_cast<int>(Pool::Particle)], decoration[static_cast<int>(Pool::Sprite)],
             decoration[static_cast<int>(Pool::Joint)], decoration[static_cast<int>(Pool::Effect)]);
@@ -580,6 +593,7 @@ void Update()
     if (SceneFlag != MAIN_SCENE)
     {
         Render::Effects::ReducedEquipment::SetEnabled(s_reducedBeforeTest);
+        Render::Effects::CrowdMode::SetEnabled(s_crowdBeforeTest);
         Profile::Stop();
         s_running = false;
         s_spawned = false;

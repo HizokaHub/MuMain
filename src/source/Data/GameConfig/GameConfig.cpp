@@ -78,6 +78,7 @@ void GameConfig::Load()
     m_fontSelection = ReadString(CfgSectionUI, CfgKeyFont, CfgDefaultFont);
     SetMobaFontSize(ReadInt(CfgSectionUI, L"MobaFontSize", 1));
     m_reducedEffects = ReadBool(CfgSectionUI, L"ReducedEffects", false);
+    m_autoCrowdMode = ReadBool(CfgSectionUI, L"AutoCrowdMode", true);
 
     m_zoom = ReadInt(CfgSectionCamera, CfgKeyZoom, CfgDefaultZoom);
 
@@ -131,6 +132,7 @@ void GameConfig::Save()
     WriteString(CfgSectionUI, CfgKeyFont, m_fontSelection);
     WriteInt(CfgSectionUI, L"MobaFontSize", m_mobaFontSize);
     WriteBool(CfgSectionUI, L"ReducedEffects", m_reducedEffects);
+    WriteBool(CfgSectionUI, L"AutoCrowdMode", m_autoCrowdMode);
 
     WriteInt(CfgSectionCamera, CfgKeyZoom, m_zoom);
 

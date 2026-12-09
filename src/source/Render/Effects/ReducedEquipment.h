@@ -9,7 +9,8 @@ namespace Render::Effects::ReducedEquipment
     void SetEnabled(bool enabled);
     bool Enabled();
 
-    // While alive, the item levels of the character are capped; they come back when it goes out of scope.
+    // While alive, the item levels of the character are capped (option "reduced effects") and, for a character the automatic crowd mode
+    // reduces (CrowdMode), the excellent glow is off and CrowdMode::Current() says its tier. All comes back when it goes out of scope.
     class ScopedLevelCap
     {
     public:
@@ -22,6 +23,8 @@ namespace Render::Effects::ReducedEquipment
         static constexpr int SLOT_COUNT = 8;    // both hands and the six body parts
 
         CHARACTER* m_character = nullptr;
+        bool m_crowded = false;
         int m_levels[SLOT_COUNT] = {};
+        int m_excellent[SLOT_COUNT] = {};
     };
 }

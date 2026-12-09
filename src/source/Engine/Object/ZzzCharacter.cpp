@@ -137,6 +137,7 @@ namespace
 #include "UI/NewUI/NewUISystem.h"
 #include "World/Moba/MobaBench.h"
 #include "Render/Effects/EffectBudget.h"
+#include "Render/Effects/CrowdMode.h"
 #include "Render/Effects/ReducedEquipment.h"
 
 CHARACTER* CharactersClient;
@@ -11210,7 +11211,8 @@ void RenderCharacter(CHARACTER* c, OBJECT* o, int Select)
                 c->ExtendStateTime++;
             }
 
-            if (fullset && g_pOption->GetRenderLevel() >= 2 && !World::Moba::Bench::Disabled(World::Moba::Bench::Feature::SetAura))
+            if (fullset && g_pOption->GetRenderLevel() >= 2 && !World::Moba::Bench::Disabled(World::Moba::Bench::Feature::SetAura)
+                && Render::Effects::CrowdMode::Current() == Render::Effects::CrowdMode::Tier::Full)
             {
                 PartObjectColor(c->BodyPart[5].Type, o->Alpha, 0.5f, Light);
 
@@ -11623,7 +11625,8 @@ void RenderCharacter(CHARACTER* c, OBJECT* o, int Select)
         }
     }
 
-    giPetManager::RenderPet(c);
+    if (Render::Effects::CrowdMode::Current() != Render::Effects::CrowdMode::Tier::Minimal)
+        giPetManager::RenderPet(c);
 
     if (gCharacterManager.GetBaseClass(c->Class) == CLASS_SUMMONER)
     {
@@ -11641,6 +11644,7 @@ void RenderCharactersClient()
     WaitCharactersAnimation();
 
     g_LastRenderedCharacterCount = 0;
+    Render::Effects::CrowdMode::BeginFrame();
     for (int i = 0; i < MAX_CHARACTERS_CLIENT; ++i)
     {
         CHARACTER* c = &CharactersClient[i];

@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "World/Moba/MobaBench.h"
+#include "Render/Effects/CrowdMode.h"
 #include "w_BasePet.h"
 #include "Render/Terrain/ZzzLodTerrain.h"
 #include "Engine/Object/ZzzObject.h"
@@ -148,6 +149,13 @@ void PetObject::Update(bool bForceRender)
 
 void PetObject::Render(bool bForceRender)
 {
+    // Automatic crowd mode: the pets of the characters far from the view are not drawn (their movement still runs).
+    if (m_obj->Live && Render::Effects::CrowdMode::TierOf(m_pOwner) == Render::Effects::CrowdMode::Tier::Minimal)
+    {
+        m_obj->Visible = FALSE;
+        return;
+    }
+
     if (m_obj->Live)
     {
         m_obj->Visible = (bForceRender == FALSE ? TestFrustrum2D(m_obj->Position[0] * 0.01f, m_obj->Position[1] * 0.01f, -20.f) : TRUE);

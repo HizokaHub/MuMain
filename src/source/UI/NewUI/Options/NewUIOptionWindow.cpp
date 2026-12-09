@@ -8,6 +8,7 @@
 #include "Render/Textures/ZzzTexture.h"
 #include "Audio/DSPlaySound.h"
 #include "Data/GameConfig/GameConfig.h"
+#include "Render/Effects/CrowdMode.h"
 #include "Render/Effects/ReducedEquipment.h"
 #include "Audio/AudioPlayer.h"
 #include <algorithm>
@@ -201,6 +202,7 @@ SEASON3B::CNewUIOptionWindow::CNewUIOptionWindow()
     m_bRenderAllEffects = true;
     m_bReducedEffects = GameConfig::GetInstance().GetReducedEffects();
     Render::Effects::ReducedEquipment::SetEnabled(m_bReducedEffects);
+    Render::Effects::CrowdMode::SetEnabled(GameConfig::GetInstance().GetAutoCrowdMode());
     m_iResolutionIndex = FindCurrentResolutionIndex();
     m_bWindowedMode = (g_bUseWindowMode == TRUE);
     m_iLanguageIndex = FindCurrentLanguageIndex();
