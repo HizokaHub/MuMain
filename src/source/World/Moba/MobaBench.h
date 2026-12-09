@@ -11,7 +11,7 @@
 //   $bench stop                         stops the run and removes the copies
 // Flags: sinset sinarmas sinalas sinmascota sinbrillo skills sinsombras sinparticulas sinsprites sinjoints sinefectos sinmodelos
 //        sincasco sinpecho sinpantalon singuantes sinbotas sinexc nivel<0..15> mascota<1..3>
-//        sin15modelos sin15luces sinaura sinpasadas sinfxmascota (parts of the equipment)
+//        sin15modelos sin15luces sinaura sinpasadas sinfxmascota sinchrome4 (parts of the equipment)
 //        reducidos (option "reduced effects") sinreserva (no room kept for skills) perfil (detailed lines per step)
 namespace World::Moba::Bench
 {
@@ -36,6 +36,7 @@ namespace World::Moba::Bench
         SetAura,            // the extras of a complete set of +10 or more
         SpecularPasses,     // the chrome and metal shine of +7 or more
         PetEffects,         // the lights and particles of the pets that follow the character
+        Grade15Chrome4,     // only the third pass (RENDER_CHROME4) of the pieces a +15 armor attaches to the body
         Count
     };
 

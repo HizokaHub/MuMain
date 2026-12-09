@@ -336,7 +336,7 @@ namespace
         static const std::pair<const wchar_t*, Feature> FEATURES[] = {
             { L"sin15modelos", Feature::Grade15Models }, { L"sin15luces", Feature::Grade15Lights },
             { L"sinaura", Feature::SetAura }, { L"sinpasadas", Feature::SpecularPasses },
-            { L"sinfxmascota", Feature::PetEffects },
+            { L"sinfxmascota", Feature::PetEffects }, { L"sinchrome4", Feature::Grade15Chrome4 },
         };
         for (const auto& [name, feature] : FEATURES)
         {
