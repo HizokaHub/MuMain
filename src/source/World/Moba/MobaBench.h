@@ -12,6 +12,7 @@
 // Flags: sinset sinarmas sinalas sinmascota sinbrillo skills sinsombras sinparticulas sinsprites sinjoints sinefectos sinmodelos
 //        sincasco sinpecho sinpantalon singuantes sinbotas sinexc nivel<0..15> mascota<1..3>
 //        sin15modelos sin15luces sinaura sinpasadas sinfxmascota sinchrome4 (parts of the equipment)
+//        sombrasimple (one ground decal per other character instead of the planar shadows)
 //        reducidos (option "reduced effects") sinreserva (no room kept for skills) perfil (detailed lines per step)
 namespace World::Moba::Bench
 {
@@ -53,6 +54,12 @@ namespace World::Moba::Bench
 
     // True while a step measures without character shadows.
     bool ShadowsDisabled();
+
+    // "sombrasimple" (load test only): the other characters cast no planar shadow of their body, wings and weapons; the draw loop paints one
+    // ground decal under each instead (a prototype to measure the cost, the decal is not meant to look like a shadow).
+    bool SimpleShadows();
+    void SetDrawingOtherCharacter(bool other);
+    bool PlanarShadowSkipped();
 
     // Handles "$copias" and "$bench"; false when the command is another one.
     bool Command(const std::wstring& command);

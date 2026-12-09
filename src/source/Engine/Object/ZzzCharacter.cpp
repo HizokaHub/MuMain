@@ -11717,10 +11717,18 @@ void RenderCharactersClient()
                 // What drawing another character creates is decoration: it must leave room for the skills.
                 const Render::Effects::Budget::DecorationScope decoration(c != Hero);
                 const Render::Effects::ReducedEquipment::ScopedLevelCap levelCap(c);
+                const bool simpleShadow = World::Moba::Bench::SimpleShadows() && c != Hero && o->Type == MODEL_PLAYER;
+                World::Moba::Bench::SetDrawingOtherCharacter(simpleShadow);
                 if (i != SelectedCharacter && i != SelectedNpc)
                     RenderCharacter(c, o);
                 else
                     RenderCharacter(c, o, true);
+                World::Moba::Bench::SetDrawingOtherCharacter(false);
+                if (simpleShadow)
+                {
+                    vec3_t decalLight = { 0.35f, 0.35f, 0.35f };
+                    RenderTerrainAlphaBitmap(BITMAP_LIGHT, o->Position[0], o->Position[1], 0.6f, 0.6f, decalLight, 0.f, 1.f);
+                }
 
                 if (o->Type == MODEL_PLAYER)
                     battleCastle::CreateBattleCastleCharacter_Visual(c, o);

@@ -98,6 +98,7 @@ namespace
         int petColumn = -1;                     // -1 = the three pets of the tier in turns
         bool skills = false;
         bool shadows = true;
+        bool simpleShadow = false;  // "sombrasimple"
         bool particles = true;
         bool sprites = true;
         bool joints = true;
@@ -120,6 +121,7 @@ namespace
     std::array<long long, POOL_COUNT> s_skillCreated{};         // what entered the lists and was not decoration
     std::array<long long, POOL_COUNT> s_skillCreatedAtStart{};
     bool s_shadowsDisabled = false;
+    bool s_drawingOtherCharacter = false;
 
     Config s_current;
     std::vector<Config> s_plan;
@@ -405,6 +407,7 @@ namespace
             else if (word == L"sinbrillo") config.glow = false;
             else if (word == L"skills") config.skills = true;
             else if (word == L"sinsombras") config.shadows = false;
+            else if (word == L"sombrasimple") config.simpleShadow = true;
             else if (word == L"sinparticulas") config.particles = false;
             else if (word == L"sinsprites") config.sprites = false;
             else if (word == L"sinjoints") config.joints = false;
@@ -540,6 +543,21 @@ void CapturePasses()
 bool ShadowsDisabled()
 {
     return s_shadowsDisabled;
+}
+
+bool SimpleShadows()
+{
+    return s_current.simpleShadow;
+}
+
+void SetDrawingOtherCharacter(bool other)
+{
+    s_drawingOtherCharacter = other;
+}
+
+bool PlanarShadowSkipped()
+{
+    return s_drawingOtherCharacter && s_current.simpleShadow;
 }
 
 bool Command(const std::wstring& command)

@@ -2471,7 +2471,7 @@ void BMD::AddMeshShadowTriangles(const int blendMesh, const int hiddenMesh, cons
 
 void BMD::RenderBodyShadow(const int blendMesh, const int hiddenMesh, const int startMeshNumber, const int endMeshNumber, void* pClothes, const int clothesCount)
 {
-    if (World::Moba::Bench::ShadowsDisabled())
+    if (World::Moba::Bench::ShadowsDisabled() || World::Moba::Bench::PlanarShadowSkipped())
         return;
 
     // Automatic crowd mode: the characters far from the view cast no shadow.
