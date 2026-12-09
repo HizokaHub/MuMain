@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include "World/Moba/MobaBench.h"
+#include "Render/Effects/EffectBudget.h"
 
 namespace
 {
@@ -47,11 +48,13 @@ int CreateSprite(int Type, vec3_t Position, float Scale, vec3_t Light, OBJECT* O
         return false;
     }
 
-    for (int i = 0; i < MAX_SPRITES; i++)
+    const int slots = Render::Effects::Budget::SlotLimit(MAX_SPRITES, Render::Effects::Budget::SPRITE_DECORATION_PERCENT);
+    for (int i = 0; i < slots; i++)
     {
         OBJECT* o = &Sprites[i];
         if (!o->Live)
         {
+            World::Moba::Bench::CountCreation(World::Moba::Bench::Pool::Sprite, Type);
             o->Live = true;
             o->Type = Type;
             o->SubType = SubType;

@@ -3,6 +3,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "Render/Effects/EffectBudget.h"
 #include "Engine/Object/EditObjects.h"
 #include "UI/Chat/Chat.h"
 #include "MainScene.h"
@@ -289,7 +290,10 @@ static void UpdateGameEntities()
     MoveHero();
     { FRAME_PROFILE_CPU_ONLY(MoveChars); MoveCharactersClient(); }
     MoveMounts();
-    ThePetProcess().UpdatePets();
+    {
+        const Render::Effects::Budget::DecorationScope decoration;
+        ThePetProcess().UpdatePets();
+    }
     MovePoints();
     { FRAME_PROFILE(MoveEffects); MoveEffects(); }
     MoveJoints();
@@ -508,13 +512,19 @@ static void RenderGameWorld(BYTE& byWaterMap, int width, int height)
         { FRAME_PROFILE(Items); RenderItems(); }
 
     RenderFishs();
-    RenderMount();
+    {
+        const Render::Effects::Budget::DecorationScope decoration;
+        RenderMount();
+    }
 
     if (renderWeatherEffects)
         RenderLeaves();
 
     if (!gMapManager.InChaosCastle())
+    {
+        const Render::Effects::Budget::DecorationScope decoration;
         ThePetProcess().RenderPets();
+    }
 
     if (renderEffects)
         RenderBoids(true);

@@ -22,6 +22,7 @@
 #include "GameLogic/Pets/CSPetSystem.h"
 #include "Scenes/MainScene.h"
 #include "World/Moba/MobaBench.h"
+#include "Render/Effects/EffectBudget.h"
 
 extern float g_fBoneSave[10][3][4];
 extern int   EditFlag;
@@ -72,11 +73,13 @@ static inline float GetTailDistanceSq(const vec3_t a, const vec3_t b)
 void CreateJoint(int Type, vec3_t Position, vec3_t TargetPosition, vec3_t Angle, int SubType, OBJECT* Target, float Scale, short PKKey,
     WORD SkillIndex, WORD SkillSerialNum, int iChaIndex, const float* vPriorColor, short int sTargetindex)
 {
-    for (int i = 0; i < MAX_JOINTS; i++)
+    const int slots = Render::Effects::Budget::SlotLimit(MAX_JOINTS);
+    for (int i = 0; i < slots; i++)
     {
         JOINT* o = &Joints[i];
         if (!o->Live)
         {
+            World::Moba::Bench::CountCreation(World::Moba::Bench::Pool::Joint, Type);
             o->Live = true;
             std::memset(o->Tails, 0, sizeof(o->Tails));
             o->Type = Type;

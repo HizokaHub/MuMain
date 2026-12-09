@@ -24,6 +24,7 @@
 #include "Engine/Object/ZzzInterface.h"
 #include "Scenes/MainScene.h"
 #include "World/Moba/MobaBench.h"
+#include "Render/Effects/EffectBudget.h"
 
 PARTICLE  Particles[MAX_PARTICLES];
 #ifdef DEVIAS_XMAS_EVENT
@@ -336,7 +337,8 @@ void CreateEffectFpsChecked(int Type, vec3_t Position, vec3_t Angle, vec3_t Ligh
 void CreateEffect(int Type, vec3_t Position, vec3_t Angle, vec3_t Light, int SubType, OBJECT* Owner, short PKKey, WORD SkillIndex, WORD Skill, WORD SkillSerialNum, float Scale, short int sTargetIndex)
 {
     const Audio::SoundOriginScope soundOrigin(Position, true);
-    for (int icntEffect = 0; icntEffect < MAX_EFFECTS; icntEffect++)
+    const int slots = Render::Effects::Budget::SlotLimit(MAX_EFFECTS);
+    for (int icntEffect = 0; icntEffect < slots; icntEffect++)
     {
         OBJECT* o = &Effects[icntEffect];
 
@@ -347,6 +349,7 @@ void CreateEffect(int Type, vec3_t Position, vec3_t Angle, vec3_t Light, int Sub
 
         if (!o->Live)
         {
+            World::Moba::Bench::CountCreation(World::Moba::Bench::Pool::Effect, Type);
             o->Live = true;
             o->Type = Type;
             o->SubType = SubType;

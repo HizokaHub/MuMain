@@ -67,3 +67,19 @@ Stored credentials are obfuscated (not plaintext) and tied to the current
 machine and user account, so copying `config.ini` to another machine does not
 reveal them. This is protection against a casual reader of the file, not a
 determined attacker - which is why saving the password is opt-in.
+
+## Reduced effects
+
+Checkbox at the bottom of the options window (`[UI] ReducedEffects` in
+`config.ini`, off by default). With it on, the equipment of the **other**
+players is drawn as +13 at most: the pieces a +15 armor attaches to the body,
+their lights and the extras of a +15 set are not drawn. Your own character
+and the real item levels do not change.
+
+## Room for skill effects
+
+The client keeps its particles, sprites, joints and effects in lists of fixed
+size. The decoration of other players (equipment glow, set auras) and of the
+pets may fill at most 60 % of each list (85 % of the sprites, which skills
+barely use); the rest is only for everything else,
+so in a crowded fight the skills are still seen.

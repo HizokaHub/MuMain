@@ -136,6 +136,8 @@ namespace
 #include "GameLogic/Social/MonkSystem.h"
 #include "UI/NewUI/NewUISystem.h"
 #include "World/Moba/MobaBench.h"
+#include "Render/Effects/EffectBudget.h"
+#include "Render/Effects/ReducedEquipment.h"
 
 CHARACTER* CharactersClient;
 CHARACTER CharacterView;
@@ -11208,7 +11210,7 @@ void RenderCharacter(CHARACTER* c, OBJECT* o, int Select)
                 c->ExtendStateTime++;
             }
 
-            if (fullset && g_pOption->GetRenderLevel() >= 2)
+            if (fullset && g_pOption->GetRenderLevel() >= 2 && !World::Moba::Bench::Disabled(World::Moba::Bench::Feature::SetAura))
             {
                 PartObjectColor(c->BodyPart[5].Type, o->Alpha, 0.5f, Light);
 
@@ -11708,6 +11710,9 @@ void RenderCharactersClient()
             if (o->Visible)
             {
                 ++g_LastRenderedCharacterCount;
+                // What drawing another character creates is decoration: it must leave room for the skills.
+                const Render::Effects::Budget::DecorationScope decoration(c != Hero);
+                const Render::Effects::ReducedEquipment::ScopedLevelCap levelCap(c);
                 if (i != SelectedCharacter && i != SelectedNpc)
                     RenderCharacter(c, o);
                 else

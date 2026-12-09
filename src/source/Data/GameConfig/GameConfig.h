@@ -71,6 +71,10 @@ public:
     int  GetMobaFontSize() const { return m_mobaFontSize; }
     void SetMobaFontSize(int size) { m_mobaFontSize = (size < 0) ? 0 : (size > 3 ? 3 : size); }
 
+    // Other players' equipment drawn as +13 at most (Render::Effects::ReducedEquipment).
+    bool GetReducedEffects() const { return m_reducedEffects; }
+    void SetReducedEffects(bool v) { m_reducedEffects = v; }
+
     // Chat commands - the favourites and the named templates of the command
     // window. They belong to the installation, not to a character.
     // A template is stored as "name|command|value|value|...".
@@ -137,6 +141,7 @@ private:
     std::wstring m_uiLocale;
     std::wstring m_fontSelection;
     int m_mobaFontSize = 1;
+    bool m_reducedEffects = false;
 
     int m_zoom;
 

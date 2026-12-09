@@ -2860,6 +2860,8 @@ void BMD::UploadDynamicBuffers(int meshIndex, float alpha, int renderFlags)
     // Single 1x interleaved VBO orphan-upload per mesh (map-discard semantics)
     fn_glBindBuffer(GL_ARRAY_BUFFER, m_VBO_Dynamic);
     fn_glBufferData(GL_ARRAY_BUFFER, flatCount * 9 * sizeof(float), m_Staging.data() + baseCorner * 9, GL_STREAM_DRAW);
+    // A mesh rebuilt by the processor this frame (the slow path), as opposed to one the graphics card animates on its own.
+    FrameProfiler::CountGLCall(FrameProfiler::Counter::BufferOrphans);
     fn_glBindBuffer(GL_ARRAY_BUFFER, 0);
 
     m_DynBufsReady = true;

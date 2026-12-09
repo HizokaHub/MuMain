@@ -8,6 +8,7 @@
 #include "Render/Textures/ZzzTexture.h"
 #include "Audio/DSPlaySound.h"
 #include "Data/GameConfig/GameConfig.h"
+#include "Render/Effects/ReducedEquipment.h"
 #include "Audio/AudioPlayer.h"
 #include <algorithm>
 #include <cstring>
@@ -148,6 +149,11 @@ namespace
     constexpr int EFFECT_BAR_SRC_WIDTH  = 141;
     constexpr int EFFECT_BAR_SRC_HEIGHT = 29;
 
+    // "Reduced effects" row, the last one before the Close button.
+    constexpr int REDUCED_CHECKBOX_Y_LOCAL = 378;
+    constexpr int REDUCED_LABEL_Y_LOCAL = 382;
+    constexpr int CLOSE_BUTTON_Y_LOCAL = 395;
+
     // Resolution combo box placement (relative to m_Pos)
     constexpr int RES_COMBO_X_LOCAL = 22;
     constexpr int RES_COMBO_Y_LOCAL = 335;
@@ -193,6 +199,8 @@ SEASON3B::CNewUIOptionWindow::CNewUIOptionWindow()
     m_iMusicLevel = GameConfig::GetInstance().GetMusicVolume();
     m_iRenderLevel = 4;
     m_bRenderAllEffects = true;
+    m_bReducedEffects = GameConfig::GetInstance().GetReducedEffects();
+    Render::Effects::ReducedEquipment::SetEnabled(m_bReducedEffects);
     m_iResolutionIndex = FindCurrentResolutionIndex();
     m_bWindowedMode = (g_bUseWindowMode == TRUE);
     m_iLanguageIndex = FindCurrentLanguageIndex();
@@ -280,7 +288,7 @@ void SEASON3B::CNewUIOptionWindow::SetButtonInfo()
 {
     m_BtnClose.ChangeTextBackColor(RGBA(255, 255, 255, 0));
     m_BtnClose.ChangeButtonImgState(true, IMAGE_OPTION_BTN_CLOSE, true);
-    m_BtnClose.ChangeButtonInfo(m_Pos.x + 68, m_Pos.y + 388, 54, 30);
+    m_BtnClose.ChangeButtonInfo(m_Pos.x + 68, m_Pos.y + CLOSE_BUTTON_Y_LOCAL, 54, 30);
     m_BtnClose.ChangeImgColor(BUTTON_STATE_UP, RGBA(255, 255, 255, 255));
     m_BtnClose.ChangeImgColor(BUTTON_STATE_DOWN, RGBA(255, 255, 255, 255));
 }
@@ -376,7 +384,11 @@ bool SEASON3B::CNewUIOptionWindow::UpdateMouseEvent()
     }
 
     bool oldWindowedMode = m_bWindowedMode;
+    const bool oldReducedEffects = m_bReducedEffects;
     HandleCheckboxInputs();
+
+    if (m_bReducedEffects != oldReducedEffects)
+        ApplyReducedEffects();
 
     if (m_bWindowedMode != oldWindowedMode)
         ApplyWindowModeToggle();
@@ -391,7 +403,7 @@ bool SEASON3B::CNewUIOptionWindow::UpdateMouseEvent()
 
     // Combo box already processed at the top. Just consume clicks inside the
     // option window itself so they don't fall through to the world.
-    if (CheckMouseIn(m_Pos.x, m_Pos.y, 190, 419))
+    if (CheckMouseIn(m_Pos.x, m_Pos.y, 190, 439))
         return false;
 
     return true;
@@ -406,6 +418,7 @@ void SEASON3B::CNewUIOptionWindow::HandleCheckboxInputs()
         { 155, &m_bSlideHelp         },
         { 238, &m_bRenderAllEffects  },
         { 356, &m_bWindowedMode      },
+        { REDUCED_CHECKBOX_Y_LOCAL, &m_bReducedEffects },
     };
 
     constexpr int CHECKBOX_X_LOCAL = 150;
@@ -606,9 +619,9 @@ void SEASON3B::CNewUIOptionWindow::RenderFrame()
     x = m_Pos.x;
     y = m_Pos.y;
     // Frame is composed of: 64px top + N*10px middle slats + 45px bottom. The
-    // slat count is tuned so the frame reaches the Close button (Y 388) plus the
+    // slat count is tuned so the frame reaches the Close button (Y 395) plus the
     // bottom border, after the Font/Language/Resolution/Windowed rows.
-    constexpr int SLAT_COUNT = 30;
+    constexpr int SLAT_COUNT = 32;
     constexpr float FRAME_HEIGHT = 64.f + SLAT_COUNT * 10.f + 45.f;
     RenderImage(IMAGE_OPTION_FRAME_BACK, x, y, 190.f, FRAME_HEIGHT);
     RenderImage(IMAGE_OPTION_FRAME_UP, x, y, 190.f, 64.f);
@@ -685,6 +698,9 @@ void SEASON3B::CNewUIOptionWindow::RenderContents()
     y += 39.f;
     RenderImage(IMAGE_OPTION_POINT, x, y, 10.f, 10.f);       // Windowed Mode
     g_pRenderText->RenderText(m_Pos.x + 40, m_Pos.y + 361, I18N::Game::WindowedMode);
+
+    RenderImage(IMAGE_OPTION_POINT, x, m_Pos.y + REDUCED_CHECKBOX_Y_LOCAL + 3.f, 10.f, 10.f);
+    g_pRenderText->RenderText(m_Pos.x + 40, m_Pos.y + REDUCED_LABEL_Y_LOCAL, I18N::Game::ReducedEffects);
 }
 
 void SEASON3B::CNewUIOptionWindow::RenderButtons()
@@ -762,6 +778,9 @@ void SEASON3B::CNewUIOptionWindow::RenderButtons()
         RenderImage(IMAGE_OPTION_BTN_CHECK, m_Pos.x + 150, m_Pos.y + 356, 15, 15, 0, 15.f);
     }
 
+    constexpr float UNCHECKED_SOURCE_Y = 15.f;
+    RenderImage(IMAGE_OPTION_BTN_CHECK, m_Pos.x + 150, m_Pos.y + REDUCED_CHECKBOX_Y_LOCAL, 15, 15, 0, m_bReducedEffects ? 0.f : UNCHECKED_SOURCE_Y);
+
     // Combo boxes drawn last so their expanded dropdowns sit on top of
     // anything else in the window. Within the combo pair, render the
     // closed one(s) first and any open dropdown last - otherwise a combo
@@ -771,6 +790,13 @@ void SEASON3B::CNewUIOptionWindow::RenderButtons()
     CNewUIComboBox* combos[] = { &m_ResolutionCombo, &m_LanguageCombo, &m_FontCombo, &m_FontSizeCombo };
     for (auto* c : combos) if (!c->IsOpen()) c->Render();
     for (auto* c : combos) if (c->IsOpen())  c->Render();
+}
+
+void SEASON3B::CNewUIOptionWindow::ApplyReducedEffects()
+{
+    Render::Effects::ReducedEquipment::SetEnabled(m_bReducedEffects);
+    GameConfig::GetInstance().SetReducedEffects(m_bReducedEffects);
+    GameConfig::GetInstance().Save();
 }
 
 void SEASON3B::CNewUIOptionWindow::SetAutoAttack(bool bAuto)

@@ -1270,6 +1270,7 @@ void MainScene(HDC hDC)
             // after this frame's Terrain/Objects/Characters/Items/Effects/UI passes have all
             // issued their GpuTimerBegin/End calls, which RenderCurrentScene() above guarantees.
             World::Moba::StressMeter::CapturePasses();   // must read the pass accumulators before they are zeroed
+            World::Moba::Bench::CapturePasses();
             FrameProfiler::ResetFrame();
             FrameProfiler::ResetCounters();
             FrameProfiler::AdvanceGpuTimers();

@@ -2,6 +2,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "World/Moba/MobaBench.h"
 #include "w_BasePet.h"
 #include "Render/Terrain/ZzzLodTerrain.h"
 #include "Engine/Object/ZzzObject.h"
@@ -257,6 +258,8 @@ bool PetObject::UpdateSound(double tick, bool bForceRender)
 
 bool PetObject::CreateEffect(double tick, bool bForceRender)
 {
+    if (World::Moba::Bench::Disabled(World::Moba::Bench::Feature::PetEffects)) return TRUE;
+
     auto iter = m_actionMap.find(m_moveType);
     if (iter == m_actionMap.end()) return FALSE;
 

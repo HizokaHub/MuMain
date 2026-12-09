@@ -1,6 +1,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "World/Moba/MobaBench.h"
 #include "Audio/SoundOriginScope.h"
 #include "Camera/CameraMove.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
@@ -9615,6 +9616,7 @@ void NextGradeObjectRender(CHARACTER* c)
         w = &c->Weapon[i];
         Level = w->Level;
         if (Level < 15 || w->Type == -1) continue;
+        if (World::Moba::Bench::Disabled(World::Moba::Bench::Feature::Grade15Lights)) continue;
 
         if (MODEL_BOW <= w->Type && w->Type < MODEL_STAFF)
         {
@@ -9731,7 +9733,10 @@ void NextGradeObjectRender(CHARACTER* c)
             case 15: // +15
             {
                 w->LinkBone = bornIndex[m];
-                RenderLinkObject(0.f, 0.f, 0.f, c, w, gradeType[m], 0, 0, true, true);
+                if (!World::Moba::Bench::Disabled(World::Moba::Bench::Feature::Grade15Models))
+                    RenderLinkObject(0.f, 0.f, 0.f, c, w, gradeType[m], 0, 0, true, true);
+                if (World::Moba::Bench::Disabled(World::Moba::Bench::Feature::Grade15Lights))
+                    break;
 
                 b->TransformByBoneMatrix(vPos, BoneTransform[0], o->Position);
 
@@ -10673,7 +10678,7 @@ void RenderPartObjectEffect(OBJECT* o, int Type, vec3_t Light, float Alpha, int 
                 if (obj && obj->Distance > 1200.0f)
                     return &TIER_BASE;
 
-                if (optionLvl < 1 || lvl < 7)
+                if (optionLvl < 1 || lvl < 7 || World::Moba::Bench::Disabled(World::Moba::Bench::Feature::SpecularPasses))
                     return &TIER_BASE;
 
                 int nativeLvl = 0;

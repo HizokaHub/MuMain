@@ -8,7 +8,10 @@
 #include "Engine/Object/ZzzObject.h"
 #include "GameLogic/Pets/w_PetProcess.h"
 #include "Network/Server/WSclient.h"
+#include "Render/Effects/EffectBudget.h"
+#include "Render/Effects/ReducedEquipment.h"
 #include "Scenes/MainScene.h"
+#include "World/Moba/MobaBenchProfile.h"
 
 #include <algorithm>
 #include <array>
@@ -99,11 +102,20 @@ namespace
         bool joints = true;
         bool effects = true;
         bool skillModels = true;
+        unsigned disabledFeatures = 0;          // bit n = Feature n is not drawn
+        bool reducedEffects = false;
+        bool reservation = true;
+        bool profile = false;
     };
 
     std::array<long long, POOL_COUNT> s_drops{};
     std::array<long long, POOL_COUNT> s_dropsAtStart{};
     std::array<long long, POOL_COUNT> s_dropsBeforeSpawn{};
+    std::array<long long, POOL_COUNT> s_decorationDrops{};      // the part of s_drops that was only decoration
+    std::array<long long, POOL_COUNT> s_decorationDropsAtStart{};
+    bool s_reducedBeforeTest = false;
+    std::array<long long, POOL_COUNT> s_skillCreated{};         // what entered the lists and was not decoration
+    std::array<long long, POOL_COUNT> s_skillCreatedAtStart{};
     bool s_shadowsDisabled = false;
 
     Config s_current;
@@ -307,11 +319,30 @@ namespace
     void ApplyToggles(const Config& config)
     {
         s_shadowsDisabled = !config.shadows;
+        Render::Effects::Budget::SetReservationEnabled(config.reservation);
         SetDisableParticles(!config.particles);
         SetDisableSprites(!config.sprites);
         SetDisableJoints(!config.joints);
         SetDisableEffects(!config.effects);
         SetDisableSkillEffectModels(!config.skillModels);
+    }
+
+    // "sin15modelos" ... "sinfxmascota": one part of the equipment; false when the word is another one.
+    bool ReadDisabledFeature(const std::wstring& word, Config& config)
+    {
+        static const std::pair<const wchar_t*, Feature> FEATURES[] = {
+            { L"sin15modelos", Feature::Grade15Models }, { L"sin15luces", Feature::Grade15Lights },
+            { L"sinaura", Feature::SetAura }, { L"sinpasadas", Feature::SpecularPasses },
+            { L"sinfxmascota", Feature::PetEffects },
+        };
+        for (const auto& [name, feature] : FEATURES)
+        {
+            if (word != name)
+                continue;
+            config.disabledFeatures |= 1u << static_cast<int>(feature);
+            return true;
+        }
+        return false;
     }
 
     // "sincasco" ... "sinbotas": one piece of the set; false when the word is another one.
@@ -357,8 +388,11 @@ namespace
         {
             if (word.size() == 2 && word[0] == L't' && word[1] >= L'0' && word[1] <= L'3')
                 config.tier = word[1] - L'0';
-            else if (ReadHiddenPart(word, config) || ReadNumberedFlag(word, config))
+            else if (ReadDisabledFeature(word, config) || ReadHiddenPart(word, config) || ReadNumberedFlag(word, config))
                 continue;
+            else if (word == L"reducidos") config.reducedEffects = true;
+            else if (word == L"sinreserva") config.reservation = false;
+            else if (word == L"perfil") config.profile = true;
             else if (word == L"sinexc") config.excellent = false;
             else if (word == L"sinset") config.set = false;
             else if (word == L"sinarmas") config.weapons = false;
@@ -377,6 +411,10 @@ namespace
 
     void Start(const Config& config)
     {
+        if (!s_spawned)
+            s_reducedBeforeTest = Render::Effects::ReducedEquipment::Enabled();
+        Render::Effects::ReducedEquipment::SetEnabled(config.reducedEffects);
+        Profile::Stop();
         s_current = config;
         ApplyToggles(config);
         s_dropsBeforeSpawn = s_drops;
@@ -390,6 +428,9 @@ namespace
 
     void Stop()
     {
+        if (s_spawned)
+            Render::Effects::ReducedEquipment::SetEnabled(s_reducedBeforeTest);
+        Profile::Stop();
         s_running = false;
         s_spawned = false;
         RemoveCopies();
@@ -415,6 +456,9 @@ namespace
         std::array<long long, POOL_COUNT> drops{};
         for (int i = 0; i < POOL_COUNT; ++i)
             drops[i] = s_drops[i] - s_dropsAtStart[i];
+        std::array<long long, POOL_COUNT> decoration{};
+        for (int i = 0; i < POOL_COUNT; ++i)
+            decoration[i] = s_decorationDrops[i] - s_decorationDropsAtStart[i];
 
         g_ErrorReport.Write(
             L"[MOBA-BENCH] step=%ls n=%d tier=%d ms=%.2f fps=%.1f p95=%.2f max=%.2f frames=%d drawn=%.0f alive=%d"
@@ -422,6 +466,15 @@ namespace
             s_current.name.c_str(), s_current.copies, s_current.tier, average, 1000.0 / average, s_frameMs[rank], max,
             static_cast<int>(s_frameMs.size()), s_drawnSum / s_frameMs.size(), s_aliveLast,
             drops[0], drops[1], drops[2], drops[3], drops[4], drops[5], drops[6], drops[7]);
+        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls decorationDrops particles=%lld sprites=%lld joints=%lld effects=%lld\r\n",
+            s_current.name.c_str(), decoration[static_cast<int>(Pool::Particle)], decoration[static_cast<int>(Pool::Sprite)],
+            decoration[static_cast<int>(Pool::Joint)], decoration[static_cast<int>(Pool::Effect)]);
+        std::array<long long, POOL_COUNT> created{};
+        for (int i = 0; i < POOL_COUNT; ++i)
+            created[i] = s_skillCreated[i] - s_skillCreatedAtStart[i];
+        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls skillCreated particles=%lld sprites=%lld joints=%lld effects=%lld\r\n",
+            s_current.name.c_str(), created[static_cast<int>(Pool::Particle)], created[static_cast<int>(Pool::Sprite)],
+            created[static_cast<int>(Pool::Joint)], created[static_cast<int>(Pool::Effect)]);
     }
 
     // The plan file: one step per line, "name copies [t0..t3] [flags]"; '#' starts a comment.
@@ -449,6 +502,26 @@ namespace
 void CountDrop(Pool pool)
 {
     ++s_drops[static_cast<int>(pool)];
+    if (Render::Effects::Budget::CreatingDecoration())
+        ++s_decorationDrops[static_cast<int>(pool)];
+}
+
+bool Disabled(Feature feature)
+{
+    return (s_current.disabledFeatures & (1u << static_cast<int>(feature))) != 0;
+}
+
+void CountCreation(Pool pool, int type)
+{
+    if (!Render::Effects::Budget::CreatingDecoration())
+        ++s_skillCreated[static_cast<int>(pool)];
+    Profile::CountCreation(pool, type);
+}
+
+void CapturePasses()
+{
+    if (s_measuring)
+        Profile::AddFrame();
 }
 
 bool ShadowsDisabled()
@@ -506,6 +579,8 @@ void Update()
 
     if (SceneFlag != MAIN_SCENE)
     {
+        Render::Effects::ReducedEquipment::SetEnabled(s_reducedBeforeTest);
+        Profile::Stop();
         s_running = false;
         s_spawned = false;
         ApplyToggles(Config{});
@@ -525,6 +600,10 @@ void Update()
         s_measuring = true;
         s_stepStart = now;
         s_dropsAtStart = s_drops;
+        s_decorationDropsAtStart = s_decorationDrops;
+        s_skillCreatedAtStart = s_skillCreated;
+        if (s_current.profile)
+            Profile::Begin();
         // What did not fit when the copies were created counts for this step too.
         for (const Pool pool : { Pool::Character, Pool::Mount })
             s_dropsAtStart[static_cast<int>(pool)] = s_dropsBeforeSpawn[static_cast<int>(pool)];
@@ -539,6 +618,8 @@ void Update()
         return;
 
     WriteResult();
+    Profile::Write(s_current.name);
+    s_measuring = false;
     if (++s_step < s_plan.size())
     {
         Start(s_plan[s_step]);

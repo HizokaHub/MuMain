@@ -11,6 +11,8 @@
 //   $bench stop                         stops the run and removes the copies
 // Flags: sinset sinarmas sinalas sinmascota sinbrillo skills sinsombras sinparticulas sinsprites sinjoints sinefectos sinmodelos
 //        sincasco sinpecho sinpantalon singuantes sinbotas sinexc nivel<0..15> mascota<1..3>
+//        sin15modelos sin15luces sinaura sinpasadas sinfxmascota (parts of the equipment)
+//        reducidos (option "reduced effects") sinreserva (no room kept for skills) perfil (detailed lines per step)
 namespace World::Moba::Bench
 {
     enum class Pool
@@ -25,6 +27,25 @@ namespace World::Moba::Bench
         Point,
         Count
     };
+
+    // Parts of the equipment a step can leave undrawn, to measure what each one costs.
+    enum class Feature
+    {
+        Grade15Models,      // the pieces a +15 armor attaches to the body
+        Grade15Lights,      // the lights and sparks of the +15 pieces and weapons
+        SetAura,            // the extras of a complete set of +10 or more
+        SpecularPasses,     // the chrome and metal shine of +7 or more
+        PetEffects,         // the lights and particles of the pets that follow the character
+        Count
+    };
+
+    bool Disabled(Feature feature);
+
+    // An object entered one of the lists (only counted while a step is profiled).
+    void CountCreation(Pool pool, int type);
+
+    // Once per frame, before FrameProfiler clears its accumulators.
+    void CapturePasses();
 
     // A new object did not fit in its list and will not be seen.
     void CountDrop(Pool pool);
