@@ -48,10 +48,13 @@ namespace
     bool IsDrawnPlayer(const CHARACTER& c)
     {
         const OBJECT& o = c.Object;
-        if (&c == Hero || !o.Live || !o.Visible || o.Type != MODEL_PLAYER)
+        // Only players: monsters, NPCs and minions have no equipment worth reducing.
+        if (&c == Hero || !o.Live || !o.Visible || o.Type != MODEL_PLAYER || o.Kind != KIND_PLAYER)
             return false;
 
-        // Hidden by the fog of war: it is not drawn, so it does not count.
+        // MOBA arena: hidden by the fog of war, it is not drawn, so it does not count.
+        if (gMapManager.WorldActive != WD_200_MOBA_ARENA)
+            return true;
         return !World::Moba::Fog::HidesCharacter(c.MobaTeam, static_cast<int>(o.Position[0] / TERRAIN_SCALE),
             static_cast<int>(o.Position[1] / TERRAIN_SCALE));
     }
@@ -88,7 +91,7 @@ bool Enabled()
 void BeginFrame()
 {
     s_candidates.clear();
-    const bool active = s_enabled && SceneFlag == MAIN_SCENE && Hero != nullptr && gMapManager.WorldActive == WD_200_MOBA_ARENA;
+    const bool active = s_enabled && SceneFlag == MAIN_SCENE && Hero != nullptr;
 
     if (active)
     {

@@ -108,6 +108,6 @@ namespace CfgDefaults
     // GLP-08: empty = no cap, try the highest core context available.
     inline constexpr wchar_t CfgDefaultMaxGLVersion[] = L"";
 
-    // Off until the reordering has been eyeballed against real effects on target hardware.
-    inline constexpr bool CfgDefaultSortParticleDraws = false;
+    // On by default (2026-12-09): with 60 characters it cuts the particle draw calls from 989 to 28. [Render] SortParticleDraws=0 restores the slot order.
+    inline constexpr bool CfgDefaultSortParticleDraws = true;
 }

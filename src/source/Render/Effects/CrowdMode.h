@@ -2,7 +2,7 @@
 
 class CHARACTER;
 
-// Automatic crowd mode (MOBA arena): when many players are on screen, the ones far from the view get a cheaper picture so the frame
+// Automatic crowd mode (MOBA arena and normal MU maps): when many players are on screen, the ones far from the view get a cheaper picture so the frame
 // rate holds. Only the picture changes, never the game. The hero, the hovered character and the target are always drawn complete.
 //
 //   Full     everything.
