@@ -29,4 +29,11 @@ namespace Render::Effects::Budget
 
     // Only for the load test: lets decoration use the whole list, as before.
     void SetReservationEnabled(bool enabled);
+
+    // True while a character in the crowd mode's Minimal tier is drawn: its decoration (particles, sprites, joints of wings, weapons, glow) is not
+    // created at all. Its models stay: only the extra effects around them go.
+    bool DecorationSuppressed();
+
+    // On by default; the load test can turn it off to compare ("efectoslejanos").
+    void SetSuppressFarDecoration(bool enabled);
 }

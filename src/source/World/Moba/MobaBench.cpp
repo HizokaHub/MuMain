@@ -109,6 +109,7 @@ namespace
         bool crowdMode = false;     // "multitud": the automatic crowd mode stays on (a step measures without it otherwise)
         bool coldStart = false;     // "entrada": no warm-up, the frames right after the copies appear count (model and texture loads)
         bool reservation = true;
+        bool farDecoration = false; // "efectoslejanos": the Minimal tier creates its decoration as before (to compare)
         bool profile = false;
     };
 
@@ -326,6 +327,7 @@ namespace
     {
         s_shadowsDisabled = !config.shadows;
         Render::Effects::Budget::SetReservationEnabled(config.reservation);
+        Render::Effects::Budget::SetSuppressFarDecoration(!config.farDecoration);
         SetDisableParticles(!config.particles);
         SetDisableSprites(!config.sprites);
         SetDisableJoints(!config.joints);
@@ -400,6 +402,7 @@ namespace
             else if (word == L"multitud") config.crowdMode = true;
             else if (word == L"entrada") config.coldStart = true;
             else if (word == L"sinreserva") config.reservation = false;
+            else if (word == L"efectoslejanos") config.farDecoration = true;
             else if (word == L"perfil") config.profile = true;
             else if (word == L"sinexc") config.excellent = false;
             else if (word == L"sinset") config.set = false;

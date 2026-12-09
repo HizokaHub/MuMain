@@ -48,6 +48,11 @@ int CreateSprite(int Type, vec3_t Position, float Scale, vec3_t Light, OBJECT* O
         return false;
     }
 
+    if (Render::Effects::Budget::DecorationSuppressed())
+    {
+        return false;
+    }
+
     const int slots = Render::Effects::Budget::SlotLimit(MAX_SPRITES, Render::Effects::Budget::SPRITE_DECORATION_PERCENT);
     for (int i = 0; i < slots; i++)
     {

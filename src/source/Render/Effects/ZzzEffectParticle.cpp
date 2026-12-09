@@ -65,6 +65,11 @@ int CreateParticle(int Type, vec3_t Position, vec3_t Angle, vec3_t Light, int Su
         return false;
     }
 
+    if (Render::Effects::Budget::DecorationSuppressed())
+    {
+        return false;
+    }
+
     const int slots = Render::Effects::Budget::SlotLimit(MAX_PARTICLES);
     for (int i = 0; i < slots; i++)
     {

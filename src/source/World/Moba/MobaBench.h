@@ -14,6 +14,7 @@
 //        sin15modelos sin15luces sinaura sinpasadas sinfxmascota sinchrome4 (parts of the equipment)
 //        sombrasimple (one ground decal per other character instead of the planar shadows)
 //        reducidos (option "reduced effects") sinreserva (no room kept for skills) perfil (detailed lines per step)
+//        efectoslejanos (the Minimal tier keeps its decoration effects, to compare)
 //        entrada (no warm-up: the frames right after the copies appear count, to see model and texture load hitches)
 // Each step also writes "median / p99 / over33 / hitches / longestRun" (frames above 33 ms, frames above twice the median, longest run above 33 ms).
 namespace World::Moba::Bench

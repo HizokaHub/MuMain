@@ -73,6 +73,9 @@ static inline float GetTailDistanceSq(const vec3_t a, const vec3_t b)
 void CreateJoint(int Type, vec3_t Position, vec3_t TargetPosition, vec3_t Angle, int SubType, OBJECT* Target, float Scale, short PKKey,
     WORD SkillIndex, WORD SkillSerialNum, int iChaIndex, const float* vPriorColor, short int sTargetindex)
 {
+    if (Render::Effects::Budget::DecorationSuppressed())
+        return;
+
     const int slots = Render::Effects::Budget::SlotLimit(MAX_JOINTS);
     for (int i = 0; i < slots; i++)
     {
