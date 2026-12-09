@@ -107,6 +107,7 @@ namespace
         unsigned disabledFeatures = 0;          // bit n = Feature n is not drawn
         bool reducedEffects = false;
         bool crowdMode = false;     // "multitud": the automatic crowd mode stays on (a step measures without it otherwise)
+        bool coldStart = false;     // "entrada": no warm-up, the frames right after the copies appear count (model and texture loads)
         bool reservation = true;
         bool profile = false;
     };
@@ -397,6 +398,7 @@ namespace
                 continue;
             else if (word == L"reducidos") config.reducedEffects = true;
             else if (word == L"multitud") config.crowdMode = true;
+            else if (word == L"entrada") config.coldStart = true;
             else if (word == L"sinreserva") config.reservation = false;
             else if (word == L"perfil") config.profile = true;
             else if (word == L"sinexc") config.excellent = false;
@@ -464,8 +466,29 @@ namespace
             max = std::max(max, static_cast<double>(ms));
         }
         const double average = sum / s_frameMs.size();
+
+        // Hitches: frames far above the typical one. The count is in frames, not time, so it does not depend on the step length.
         const size_t rank = (s_frameMs.size() - 1) * 95 / 100;
-        std::nth_element(s_frameMs.begin(), s_frameMs.begin() + rank, s_frameMs.end());
+        const size_t rank99 = (s_frameMs.size() - 1) * 99 / 100;
+        std::vector<float> sorted(s_frameMs);
+        std::sort(sorted.begin(), sorted.end());
+        const double median = sorted[sorted.size() / 2];
+        int slow = 0, hitches = 0, longest = 0;
+        for (const float ms : s_frameMs)
+        {
+            if (ms > 33.4f)
+                ++slow;
+            if (ms > 2.0 * median && ms > 25.0f)
+                ++hitches;
+        }
+        // Longest run of consecutive frames above 33 ms (a stall the player feels as a freeze).
+        for (int run = 0, i = 0; i < static_cast<int>(s_frameMs.size()); ++i)
+        {
+            run = s_frameMs[i] > 33.4f ? run + 1 : 0;
+            longest = std::max(longest, run);
+        }
+        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls median=%.2f p99=%.2f over33=%d hitches=%d longestRun=%d\r\n",
+            s_current.name.c_str(), median, sorted[rank99], slow, hitches, longest);
 
         std::array<long long, POOL_COUNT> drops{};
         for (int i = 0; i < POOL_COUNT; ++i)
@@ -477,11 +500,12 @@ namespace
         g_ErrorReport.Write(
             L"[MOBA-BENCH] step=%ls n=%d tier=%d ms=%.2f fps=%.1f p95=%.2f max=%.2f frames=%d drawn=%.0f alive=%d"
             L" drops chars=%lld mounts=%lld particles=%lld sprites=%lld joints=%lld effects=%lld blurs=%lld points=%lld\r\n",
-            s_current.name.c_str(), s_current.copies, s_current.tier, average, 1000.0 / average, s_frameMs[rank], max,
+            s_current.name.c_str(), s_current.copies, s_current.tier, average, 1000.0 / average, sorted[rank], max,
             static_cast<int>(s_frameMs.size()), s_drawnSum / s_frameMs.size(), s_aliveLast,
             drops[0], drops[1], drops[2], drops[3], drops[4], drops[5], drops[6], drops[7]);
-        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls crowd level=%d players=%d\r\n", s_current.name.c_str(),
-            Render::Effects::CrowdMode::Level(), Render::Effects::CrowdMode::PlayerCount());
+        g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls crowd level=%d countLevel=%d cost=%.2f players=%d\r\n", s_current.name.c_str(),
+            Render::Effects::CrowdMode::Level(), Render::Effects::CrowdMode::CountLevel(), Render::Effects::CrowdMode::CostMs(),
+            Render::Effects::CrowdMode::PlayerCount());
         g_ErrorReport.Write(L"[MOBA-BENCH] step=%ls decorationDrops particles=%lld sprites=%lld joints=%lld effects=%lld\r\n",
             s_current.name.c_str(), decoration[static_cast<int>(Pool::Particle)], decoration[static_cast<int>(Pool::Sprite)],
             decoration[static_cast<int>(Pool::Joint)], decoration[static_cast<int>(Pool::Effect)]);
@@ -627,7 +651,7 @@ void Update()
 
     if (!s_measuring)
     {
-        if (MsSince(s_stepStart, now) < WARMUP_MS)
+        if (!s_current.coldStart && MsSince(s_stepStart, now) < WARMUP_MS)
             return;
         s_measuring = true;
         s_stepStart = now;
@@ -639,7 +663,8 @@ void Update()
         // What did not fit when the copies were created counts for this step too.
         for (const Pool pool : { Pool::Character, Pool::Mount })
             s_dropsAtStart[static_cast<int>(pool)] = s_dropsBeforeSpawn[static_cast<int>(pool)];
-        return;
+        if (!s_current.coldStart)
+            return;
     }
 
     s_frameMs.push_back(static_cast<float>(frameMs));

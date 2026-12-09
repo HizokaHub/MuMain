@@ -10,8 +10,11 @@ class CHARACTER;
 //            body, wings and weapons is replaced by one soft dark spot on the ground (RenderBlobShadow).
 //   Minimal  Reduced, and also no pet.
 //
-// How many players are on screen sets the level (with hysteresis, so it does not flicker at a threshold); the distance to the focus
-// of the camera (not to the hero) says who stays complete: the nearest ones first.
+// Levels: 0 everybody complete; 1 the 8 nearest complete, the rest Reduced; 2 the 8 nearest complete, the next 8 Reduced, the rest Minimal;
+// 3 (only when the machine needs it) the 4 nearest complete, the next 4 Reduced, the rest Minimal.
+// How many players are on screen sets the level (with hysteresis, so it does not flicker at a threshold, up to level 2). The measured cost of the
+// frame can lift it above that (up to 3) when the machine is slower than the count assumes, and lowers it back after a calm while.
+// The distance to the focus of the camera (not to the hero) says who stays complete: the nearest ones first.
 namespace Render::Effects::CrowdMode
 {
     enum class Tier : int
@@ -38,7 +41,15 @@ namespace Render::Effects::CrowdMode
     // Call it right after the character is drawn.
     void RenderBlobShadow(const CHARACTER* character);
 
-    // For the load test: 0 = everybody complete, 1 = some reduced, 2 = some minimal; and how many players were counted.
+    // The clock of the frame cost. Call MarkFrameStart at the start of the scene's frame, MarkBeforePresent right before the buffers are swapped
+    // and MarkAfterPresent right after.
+    void MarkFrameStart();
+    void MarkBeforePresent();
+    void MarkAfterPresent();
+
+    // For the load test: the level in use, the one the player count alone asks for, the smoothed frame cost (ms), and how many players were counted.
     int Level();
+    int CountLevel();
+    double CostMs();
     int PlayerCount();
 }

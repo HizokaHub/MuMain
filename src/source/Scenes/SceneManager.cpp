@@ -6,6 +6,7 @@
 #include "World/Moba/MobaMusic.h"
 #include "World/Moba/MobaBench.h"
 #include "World/Moba/MobaStressMeter.h"
+#include "Render/Effects/CrowdMode.h"
 #include "Core/Input/KeyState.h"
 #include <vector>
 #include <algorithm>
@@ -1296,7 +1297,9 @@ void MainScene(HDC hDC)
             // cost, e.g. vsync block or genuine fill-rate/shader cost), not CPU-side render logic.
             {
                 FRAME_PROFILE(Present);
+                Render::Effects::CrowdMode::MarkBeforePresent();
                 PlatformSwapBuffers();
+                Render::Effects::CrowdMode::MarkAfterPresent();
             }
         }
 
@@ -1326,6 +1329,7 @@ void MainScene(HDC hDC)
 
 void RenderScene(HDC hDC)
 {
+    Render::Effects::CrowdMode::MarkFrameStart();
     World::Moba::StressMeter::BeginFrame();
     World::Moba::Bench::Update();
     CalcFPS();
