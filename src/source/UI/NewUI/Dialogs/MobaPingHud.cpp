@@ -176,12 +176,12 @@ namespace
     }
 
     // Where a mark is on the screen, in reference px; false when the point is behind the camera.
-    bool ProjectTile(int tileX, int tileY, float& sx, float& sy)
+    bool ProjectTile(int tileX, int tileY, float& sx, float& sy, float height = HEIGHT_ABOVE_GROUND)
     {
         vec3_t position;
         position[0] = (static_cast<float>(tileX) + 0.5f) * TERRAIN_SCALE;
         position[1] = (static_cast<float>(tileY) + 0.5f) * TERRAIN_SCALE;
-        position[2] = RequestTerrainHeight(position[0], position[1]) + HEIGHT_ABOVE_GROUND;
+        position[2] = RequestTerrainHeight(position[0], position[1]) + height;
         int x = 0, y = 0;
         CameraProjection::WorldToScreen(g_Camera, position, &x, &y);
         sx = static_cast<float>(x);
@@ -247,6 +247,10 @@ namespace
     constexpr float WARD_ICON_WIDTH = 22.f;
     constexpr float WARD_GLOW_WIDTH = 46.f;
     constexpr float WARD_LOW_LIFE = 20.f;
+    // The eye floats about 5 m over the ground (a champion is 2-3 m tall, about 170 world units, so 5 m is some 340); a faint mark on the ground under it
+    // says where the ward really stands.
+    constexpr float WARD_FLOAT_HEIGHT = 340.f;
+    constexpr float WARD_GROUND_WIDTH = 30.f;
 
     bool AnyWard()
     {
@@ -265,15 +269,18 @@ namespace
             if (e.kind != FEED_WARD || e.team != g_MyMobaTeam)
                 continue;
 
-            float sx = 0.f, sy = 0.f;
-            if (!ProjectTile(e.x, e.y, sx, sy) || !OnScreen(sx, sy))
+            float sx = 0.f, sy = 0.f, gx = 0.f, gy = 0.f;
+            if (!ProjectTile(e.x, e.y, sx, sy, WARD_FLOAT_HEIGHT) || !OnScreen(sx, sy))
                 continue;
+            ProjectTile(e.x, e.y, gx, gy, 5.f);
 
             float alpha = 0.95f;
             if (e.hp < WARD_LOW_LIFE)
                 alpha *= 0.45f + 0.35f * std::sin(static_cast<float>(WorldTime) * 0.012f);
 
             const float bob = std::sin(static_cast<float>(WorldTime) * 0.004f + e.x) * BOB_PIXELS;
+            Art::DrawCell(Art::CELL_GLOW, gx, gy, WARD_GROUND_WIDTH, 0.f, green, 0.35f * alpha);
+            Art::DrawCell(Art::CELL_RING, gx, gy, WARD_GROUND_WIDTH * 0.6f, 0.f, green, 0.55f * alpha);
             Art::DrawCell(Art::CELL_GLOW, sx, sy - bob, WARD_GLOW_WIDTH, 0.f, green, 0.5f * alpha);
             Art::DrawCell(Art::CELL_DISC, sx, sy - bob, WARD_ICON_WIDTH + 4.f, 0.f, { 0.03f, 0.12f, 0.06f }, 0.85f * alpha);
             Art::DrawKind(Ping::KIND_NEED_VISION, sx, sy - bob, WARD_ICON_WIDTH, alpha);
