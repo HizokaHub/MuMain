@@ -142,6 +142,13 @@ extern MobaMinimapEntry g_MobaMinimap[MOBA_MINIMAP_MAX];
 extern int              g_MobaMinimapCount;
 void ReceiveMobaMinimap(const BYTE* ReceiveBuffer);
 
+// HUD slots 10 / 11 (C1 08 D5 41 wards maxWards sweepSecsLo sweepSecsHi): the wards the hero has standing and the sweeper cooldown. The cooldown is kept as
+// the WorldTime (ms) at which it ends, so the HUD counts down between the packets.
+extern int    g_MobaVisionWards;
+extern int    g_MobaVisionMaxWards;
+extern double g_MobaSweepReadyAtMs;
+void ReceiveMobaVisionStatus(std::span<const BYTE> packet);
+
 // MOBA fountains (packet C1 D5 11): owner 0 neutral / 1 blue / 2 red, capture progress of each team in %, contested flag.
 // The two fountain centres are fixed (tile x, y) and mirror the server (MobaFountains.Positions); defined in MapManager.cpp.
 struct MobaFountainInfo { BYTE owner; BYTE bluePct; BYTE redPct; BYTE contested; };

@@ -14675,6 +14675,21 @@ void ReceiveMobaMinimap(const BYTE* ReceiveBuffer)
     }
     g_MobaMinimapCount = count;
 }
+int    g_MobaVisionWards = 0;
+int    g_MobaVisionMaxWards = 3;
+double g_MobaSweepReadyAtMs = 0.0;
+
+void ReceiveMobaVisionStatus(std::span<const BYTE> packet)
+{
+    if (packet.size() < 8)
+        return;
+
+    g_MobaVisionWards = packet[4];
+    g_MobaVisionMaxWards = packet[5] > 0 ? packet[5] : 3;
+    const int sweepSeconds = packet[6] | (packet[7] << 8);
+    g_MobaSweepReadyAtMs = sweepSeconds > 0 ? WorldTime + sweepSeconds * 1000.0 : 0.0;
+}
+
 double       g_MobaScoreboardTime = 0.0;
 
 void ReceiveMobaScoreboard(const BYTE* ReceiveBuffer)
@@ -15390,6 +15405,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);
+            break;
+        case 0x41:
+            ReceiveMobaVisionStatus(received_span);
             break;
         }
     }

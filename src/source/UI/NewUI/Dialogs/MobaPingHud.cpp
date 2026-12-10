@@ -241,6 +241,46 @@ namespace
         Art::DrawKind(mark.kind, ex - dx * inward * 1.f, ey - dy * inward * 1.f, EDGE_ICON_WIDTH, alpha);
     }
 
+    // The allied wards in the world: the minimap feed lists them (kind 4, the HP byte is the share of their life left). A soft green glow with an eye on a
+    // small disc that floats a little over the spot; in the last fifth of its life it fades and blinks, so the team knows it is about to go out.
+    constexpr BYTE FEED_WARD = 4;
+    constexpr float WARD_ICON_WIDTH = 22.f;
+    constexpr float WARD_GLOW_WIDTH = 46.f;
+    constexpr float WARD_LOW_LIFE = 20.f;
+
+    bool AnyWard()
+    {
+        for (int m = 0; m < g_MobaMinimapCount; ++m)
+            if (g_MobaMinimap[m].kind == FEED_WARD && g_MobaMinimap[m].team == g_MyMobaTeam)
+                return true;
+        return false;
+    }
+
+    void DrawWards()
+    {
+        const Art::Tint green = { 0.35f, 0.95f, 0.55f };
+        for (int m = 0; m < g_MobaMinimapCount; ++m)
+        {
+            const MobaMinimapEntry& e = g_MobaMinimap[m];
+            if (e.kind != FEED_WARD || e.team != g_MyMobaTeam)
+                continue;
+
+            float sx = 0.f, sy = 0.f;
+            if (!ProjectTile(e.x, e.y, sx, sy) || !OnScreen(sx, sy))
+                continue;
+
+            float alpha = 0.95f;
+            if (e.hp < WARD_LOW_LIFE)
+                alpha *= 0.45f + 0.35f * std::sin(static_cast<float>(WorldTime) * 0.012f);
+
+            const float bob = std::sin(static_cast<float>(WorldTime) * 0.004f + e.x) * BOB_PIXELS;
+            Art::DrawCell(Art::CELL_GLOW, sx, sy - bob, WARD_GLOW_WIDTH, 0.f, green, 0.5f * alpha);
+            Art::DrawCell(Art::CELL_DISC, sx, sy - bob, WARD_ICON_WIDTH + 4.f, 0.f, { 0.03f, 0.12f, 0.06f }, 0.85f * alpha);
+            Art::DrawKind(Ping::KIND_NEED_VISION, sx, sy - bob, WARD_ICON_WIDTH, alpha);
+            Art::DrawCell(Art::CELL_BORDER, sx, sy - bob, WARD_ICON_WIDTH + 2.f, 0.f, green, 0.8f * alpha);
+        }
+    }
+
     void DrawMarkNames()
     {
         const DWORD backColor = g_pRenderText->GetTextColor();
@@ -316,10 +356,13 @@ bool CMobaPingHud::Render()
 
     const std::vector<Ping::Mark>& marks = Ping::Marks();
     const bool anyMark = !marks.empty();
-    if (!anyMark && s_gesture.phase != WHEEL)
+    const bool anyWard = AnyWard();
+    if (!anyMark && !anyWard && s_gesture.phase != WHEEL)
         return true;
 
     Art::Begin();
+    if (anyWard)
+        DrawWards();
     for (const Ping::Mark& mark : marks)
         DrawGroundMark(mark);
     if (s_gesture.phase == WHEEL)
