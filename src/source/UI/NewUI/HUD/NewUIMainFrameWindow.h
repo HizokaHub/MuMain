@@ -134,6 +134,7 @@ namespace SEASON3B
         // Custom MOBA game mode: one-shot fill of the empty skill bar with the
         // champion's learned skills on entering a match.
         void EnsureMobaDefaultBar();
+        void ResetMobaBarSkills();   // the skills go back to where the key preset puts them (the potions, the ward and the sweeper stay)
 
         bool IsSkillListUp();
 

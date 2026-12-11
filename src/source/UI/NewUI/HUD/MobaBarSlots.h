@@ -77,6 +77,14 @@ namespace UI::Moba::BarSlots
     void Render3D();
     void RenderCounts();
 
+    // The key preset: MOBA (the attack skills of the match start on Q W E R, the buffs on the numbers) or Classic (every skill on the numbers).
+    // The player's choice is kept in MobaBar.ini; MOBA is the default.
+    enum class Preset { Moba, Classic };
+    Preset CurrentPreset();
+
+    // The chat command "/teclas [moba|clasico]": shows or changes the preset. Returns true when the text was this command.
+    bool HandleKeysCommand(const wchar_t* text);
+
     // The life bar (lower half) and the shield bar (upper half) between the side slots and the first numbered slot.
     void RenderVitalBars();
 

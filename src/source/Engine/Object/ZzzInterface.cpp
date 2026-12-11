@@ -69,6 +69,7 @@ const unsigned char* MobaRoadCoverageForRouting();   // MapManager.cpp: the draw
 #include "Camera/CameraMode.h"
 #include "Scenes/SceneCommon.h"
 #include "Network/Server/WSclient.h" // g_MobaLevel / g_MyMobaTeam (MOBA auto-target)
+#include "UI/NewUI/HUD/MobaBarSlots.h"   // /teclas
 #include "World/Moba/MobaFog.h"    // IsTileHidden (a minimap-targeted enemy leaving sight)
 #include "World/Moba/MobaSummon.h"  // creature of the Elf: orders with the right click
 #include "World/Moba/MobaPuppet.h"  // disconnected teammate: orders with the right click, its skills with the number keys
@@ -2110,6 +2111,11 @@ bool CheckMacroLimit(wchar_t* Text)
 
 bool CheckCommand(wchar_t* Text, bool bMacroText)
 {
+    if (bMacroText == false && UI::Moba::BarSlots::HandleKeysCommand(Text))   // /teclas: the key preset of the MOBA bar (client only)
+    {
+        return true;
+    }
+
     if (g_ConsoleDebug->CheckCommand(Text) == true)
     {
         return true;

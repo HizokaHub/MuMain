@@ -23,6 +23,11 @@ namespace UI::Skills
         Remember(positions, skills);
     }
 
+    void MobaSkillBarMemory::Forget()
+    {
+        std::fill(std::begin(m_skills), std::end(m_skills), AT_SKILL_UNDEFINED);
+    }
+
     void MobaSkillBarMemory::Remember(const int (&positions)[SlotCount], const ActionSkillType (&skills)[MAX_SKILLS])
     {
         for (int slot = 0; slot < SlotCount; ++slot)

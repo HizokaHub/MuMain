@@ -72,6 +72,10 @@ namespace
     constexpr const wchar_t* INI_FOLDER = L"\\MuMoba";
     constexpr const wchar_t* INI_FILE = L"\\MuMoba\\MobaBar.ini";
     constexpr const wchar_t* INI_SAVED_KEY = L"Saved";
+    constexpr const wchar_t* INI_OPTIONS_SECTION = L"Options";
+    constexpr const wchar_t* INI_PRESET_KEY = L"Preset";
+    constexpr const wchar_t* PRESET_CLASSIC_TEXT = L"classic";
+    constexpr const wchar_t* PRESET_MOBA_TEXT = L"moba";
     constexpr int INI_VALUE_LENGTH = 64;
     constexpr int INI_PATH_LENGTH = MAX_PATH;
 
@@ -406,6 +410,19 @@ namespace
     }
 }
 
+// The layout of the hero's class is read before anything reads or changes a slot (otherwise the first change would save the empty defaults over it).
+void EnsureLayout()
+{
+    if (g_MobaLevel <= 0 || Hero == nullptr)
+        return;
+    const int heroClass = (int)Hero->Class;
+    if (heroClass != s_loadedClass)
+    {
+        s_loadedClass = heroClass;   // first: LoadLayout must not come back here
+        LoadLayout(heroClass);
+    }
+}
+
 Rect SlotRect(int slot)
 {
     if (!IsSide(slot))
@@ -452,12 +469,14 @@ int SideSlotPressed()
 
 const Action& Stored(int slot)
 {
+    EnsureLayout();
     static const Action none;
     return (slot >= 0 && slot < SLOT_COUNT) ? s_slots[slot] : none;
 }
 
 void SetStored(int slot, const Action& action)
 {
+    EnsureLayout();
     if (slot < 0 || slot >= SLOT_COUNT || s_slots[slot] == action)
         return;
 
@@ -502,19 +521,84 @@ bool IsAutoDrinking(int slot)
     return slot >= 0 && slot < SLOT_COUNT && s_drinking[slot];
 }
 
+namespace
+{
+    bool s_presetLoaded = false;
+    Preset s_preset = Preset::Moba;
+
+    void SavePreset()
+    {
+        const std::wstring path = IniPath();
+        if (path.empty())
+            return;
+        std::wstring folder = path.substr(0, path.size() - wcslen(INI_FILE)) + INI_FOLDER;
+        CreateDirectoryW(folder.c_str(), nullptr);
+        WritePrivateProfileStringW(INI_OPTIONS_SECTION, INI_PRESET_KEY, s_preset == Preset::Classic ? PRESET_CLASSIC_TEXT : PRESET_MOBA_TEXT, path.c_str());
+    }
+}
+
+Preset CurrentPreset()
+{
+    if (!s_presetLoaded)
+    {
+        s_presetLoaded = true;
+        const std::wstring path = IniPath();
+        if (!path.empty())
+        {
+            wchar_t text[INI_VALUE_LENGTH] = {};
+            GetPrivateProfileStringW(INI_OPTIONS_SECTION, INI_PRESET_KEY, PRESET_MOBA_TEXT, text, INI_VALUE_LENGTH, path.c_str());
+            s_preset = _wcsicmp(text, PRESET_CLASSIC_TEXT) == 0 ? Preset::Classic : Preset::Moba;
+        }
+    }
+    return s_preset;
+}
+
+bool HandleKeysCommand(const wchar_t* text)
+{
+    constexpr const wchar_t* COMMAND = L"/teclas";
+    const size_t length = wcslen(COMMAND);
+    if (text == nullptr || _wcsnicmp(text, COMMAND, length) != 0 || (text[length] != L'\0' && text[length] != L' '))
+        return false;
+
+    const wchar_t* argument = text + length;
+    while (*argument == L' ')
+        ++argument;
+
+    if (*argument == L'\0')
+    {
+        Say(CurrentPreset() == Preset::Moba
+            ? L"Teclas: modo MOBA (skills de ataque en Q W E R, buffs en 1-9). Para el modo clasico escribe /teclas clasico."
+            : L"Teclas: modo clasico (todos los skills en 1-9). Para el modo MOBA escribe /teclas moba.");
+        return true;
+    }
+
+    Preset wanted;
+    if (_wcsicmp(argument, L"moba") == 0)
+        wanted = Preset::Moba;
+    else if (_wcsicmp(argument, L"clasico") == 0 || _wcsicmp(argument, L"classic") == 0)
+        wanted = Preset::Classic;
+    else
+    {
+        Say(L"Uso: /teclas moba   o   /teclas clasico");
+        return true;
+    }
+
+    CurrentPreset();
+    s_preset = wanted;
+    SavePreset();
+    if (g_MobaLevel > 0 && g_pSkillList != nullptr)
+        g_pSkillList->ResetMobaBarSkills();
+    Say(wanted == Preset::Moba ? L"Modo MOBA: skills de ataque en Q W E R, buffs en 1-9." : L"Modo clasico: todos los skills en 1-9.");
+    return true;
+}
+
 void Update()
 {
     UpdateChatPosition();
     if (g_MobaLevel <= 0 || Hero == nullptr || CharacterAttribute == nullptr)
         return;
 
-    const int heroClass = (int)Hero->Class;
-    if (heroClass != s_loadedClass)
-    {
-        LoadLayout(heroClass);
-        s_loadedClass = heroClass;
-    }
-
+    EnsureLayout();
     DrinkByItself();
 }
 

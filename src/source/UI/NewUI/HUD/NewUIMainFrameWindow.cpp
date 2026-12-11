@@ -1847,6 +1847,7 @@ void SEASON3B::CNewUISkillList::UnloadImages()
 }
 
 // MOBA: the skill window is a grid that opens above the upper row of the action bar (the minimap sits to the right of it).
+static constexpr int MOBA_ATTACK_KEYS = 4;   // the attacks of the loadout go to Q W E R in the MOBA preset
 static constexpr float MOBA_WINDOW_BASE_Y = 347.f;
 static constexpr float MOBA_WINDOW_X = 4.f;
 static constexpr float MOBA_WINDOW_STEP_X = 34.f;
@@ -2768,8 +2769,10 @@ void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
         }
     }
 
-    int k = 1;
-    for (int j = 0; j < MAX_MAGIC && k <= 9; ++j)
+    // The skills of this match, in list order (the four attacks of the loadout come first, then the buffs and the summon).
+    int owned[MAX_MAGIC];
+    int ownedCount = 0;
+    for (int j = 0; j < MAX_MAGIC; ++j)
     {
         const int t = CharacterAttribute->Skill[j];
         if (t <= 0 || (t >= AT_SKILL_STUN && t <= AT_SKILL_REMOVAL_BUFF))
@@ -2783,11 +2786,98 @@ void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
             continue;
         }
 
-        m_iHotKeySkillType[k++] = j;
+        owned[ownedCount++] = j;
     }
 
-    s_mobaBarFilled = k > 1;   // with no skills yet (the list is still on its way) it tries again
+    if (ownedCount == 0)
+    {
+        s_mobaBarFilled = false;   // the list is still on its way: it tries again
+        return;
+    }
+
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+
+    const auto onSideBar = [&](int skillNumber)
+    {
+        for (int slot = NUMBERED_COUNT; slot < SLOT_COUNT; ++slot)
+        {
+            const Action& stored = Stored(slot);
+            if (stored.kind == Kind::Skill && stored.value == skillNumber)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // MOBA preset: the first four attacks go to Q W E R (a slot the player already filled with something that works is left alone).
+    if (UI::Moba::BarSlots::CurrentPreset() == UI::Moba::BarSlots::Preset::Moba)
+    {
+        for (int side = 0; side < MOBA_ATTACK_KEYS; ++side)
+        {
+            const int slot = NUMBERED_COUNT + side;
+            const Action& stored = Stored(slot);
+            const bool usable = stored.kind != Kind::None && !(stored.kind == Kind::Skill && GetSkillIndex(stored.value) == -1);
+            if (usable)
+            {
+                continue;
+            }
+
+            for (int n = 0; n < ownedCount; ++n)
+            {
+                const int t = CharacterAttribute->Skill[owned[n]];
+                const bool buff = t > 0 && t < MOBA_MAX_SKILL_NUMBER && g_MobaSkillIsBuff[t];
+                if (!buff && !onSideBar(t))
+                {
+                    SetStored(slot, { Kind::Skill, t, 0 });
+                    break;
+                }
+            }
+        }
+    }
+
+    // The numbers take the rest, in order.
+    int k = 1;
+    for (int n = 0; n < ownedCount && k <= 9; ++n)
+    {
+        if (!onSideBar(CharacterAttribute->Skill[owned[n]]))
+        {
+            m_iHotKeySkillType[k++] = owned[n];
+        }
+    }
+
+    s_mobaBarFilled = true;
 }
+
+void SEASON3B::CNewUISkillList::ResetMobaBarSkills()
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+
+    for (int i = 0; i <= NUMBERED_COUNT; ++i)
+    {
+        m_iHotKeySkillType[i] = -1;
+    }
+    s_mobaSkillBarMemory.Forget();
+    for (int slot = NUMBERED_COUNT; slot < SLOT_COUNT; ++slot)
+    {
+        if (Stored(slot).kind == Kind::Skill)
+        {
+            SetStored(slot, Action());
+        }
+    }
+    s_mobaBarFilled = false;
+}
+
 
 void SEASON3B::CNewUISkillList::RenderBarSkill(int iSkillIndex, float x, float y, float width, float height)
 {

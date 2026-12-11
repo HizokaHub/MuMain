@@ -12,6 +12,9 @@ namespace UI::Skills
         // While the bar has skills they are remembered; while it is empty they are put back.
         void Sync(int (&positions)[SlotCount], const ActionSkillType (&skills)[MAX_SKILLS]);
 
+        // Forgets the remembered bar (the player changed the key preset: the next bar is filled from scratch).
+        void Forget();
+
     private:
         void Remember(const int (&positions)[SlotCount], const ActionSkillType (&skills)[MAX_SKILLS]);
 
