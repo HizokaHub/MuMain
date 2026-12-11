@@ -3,6 +3,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+
+extern int g_MobaLevel;   // Network/Server/WSclient.h
 #include <GL/gl.h>
 #include <GL/glu.h>
 #include <math.h>
@@ -2731,7 +2733,7 @@ void CreateFrustrum2D(vec3_t Position)
             extern EGameScene SceneFlag;
             int refWidth = GetScreenWidth();
             int refHeight = REFERENCE_HEIGHT;
-            if (SceneFlag == MAIN_SCENE && !g_Camera.TopViewEnable)
+            if (SceneFlag == MAIN_SCENE && !g_Camera.TopViewEnable && g_MobaLevel <= 0)
                 refHeight = REFERENCE_HEIGHT - 48;
             else if (SceneFlag == CHARACTER_SCENE || SceneFlag == LOG_IN_SCENE)
                 refHeight = 430;

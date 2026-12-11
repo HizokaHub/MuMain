@@ -373,7 +373,7 @@ static void SetupMainSceneViewport(int& outWidth, int& outHeight, BYTE& outByWat
 {
     outByWaterMap = 0;
 
-    if (g_Camera.TopViewEnable == false)
+    if (g_Camera.TopViewEnable == false && g_MobaLevel <= 0)   // in a MOBA match the world fills the whole window (the HUD bar is drawn over it, not below it)
     {
         // Use hardcoded value from original game (in 640×480 reference coordinates)
         // This is then scaled by BeginOpengl() to actual window size

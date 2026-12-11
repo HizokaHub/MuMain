@@ -1,4 +1,6 @@
 #include "stdafx.h"
+
+extern int g_MobaLevel;   // Network/Server/WSclient.h
 #include "Core/Text/TextLineWrap.h"
 #include "Guild/UIGuildInfo.h"
 #include "PersonalShopTitleImp.h"
@@ -303,7 +305,7 @@ void CPersonalShopTitleImp::UpdatePosition()
 {
     float Width = GetScreenWidth(), Height = REFERENCE_HEIGHT;
 
-    if (!g_Camera.TopViewEnable)
+    if (!g_Camera.TopViewEnable && g_MobaLevel <= 0)
         Height = REFERENCE_HEIGHT - 48;
 
     EndBitmap();

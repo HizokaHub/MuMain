@@ -1,6 +1,8 @@
 // OrbitalCamera.cpp - Spherical coordinate orbital camera implementation
 
 #include "stdafx.h"
+
+extern int g_MobaLevel;   // Network/Server/WSclient.h
 #include "OrbitalCamera.h"
 #include "CameraManager.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
@@ -837,7 +839,7 @@ void OrbitalCamera::UpdateFrustum()
     if (SceneFlag == MAIN_SCENE)
     {
         refWidth = GetScreenWidth();
-        refHeight = g_Camera.TopViewEnable ? REFERENCE_HEIGHT : (REFERENCE_HEIGHT - 48);
+        refHeight = (g_Camera.TopViewEnable || g_MobaLevel > 0) ? REFERENCE_HEIGHT : (REFERENCE_HEIGHT - 48);   // MOBA: the world fills the window
     }
     else if (SceneFlag == CHARACTER_SCENE || SceneFlag == LOG_IN_SCENE)
     {
