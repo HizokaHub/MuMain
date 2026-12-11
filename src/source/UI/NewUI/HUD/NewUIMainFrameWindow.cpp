@@ -1846,6 +1846,12 @@ void SEASON3B::CNewUISkillList::UnloadImages()
     DeleteBitmap(IMAGE_NON_SKILL3);
 }
 
+// MOBA: the skill window is a grid that opens above the upper row of the action bar (the minimap sits to the right of it).
+static constexpr float MOBA_WINDOW_BASE_Y = 347.f;
+static constexpr float MOBA_WINDOW_X = 4.f;
+static constexpr float MOBA_WINDOW_STEP_X = 34.f;
+static constexpr int MOBA_WINDOW_COLUMNS = 14;
+
 bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
 {
 #ifdef MOD_SKILLLIST_UPDATEMOUSE_BLOCK
@@ -1963,6 +1969,13 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
                 PlayBuffer(SOUND_CLICK01);
             }
             return true;
+        }
+
+        // While a skill or potion is being dragged (button held) nothing under the mouse may get the click: otherwise passing over
+        // the world makes the hero walk there.
+        if (MouseLButtonPush == true && (m_iMobaBarDragFrom >= 0 || m_EventState == EVENT_BTN_DOWN_SKILLLIST))
+        {
+            return false;
         }
 
         if (iHovBar >= 0)
@@ -2148,7 +2161,8 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
     int iSkillCount = 0;
     bool bMouseOnSkillList = false;
 
-    x = 385.f; y = 390.f - (g_MobaLevel > 0 ? CMobaPetHud::ReservedHeight() : 0); width = 32; height = 38;
+    x = 385.f; y = (g_MobaLevel > 0) ? (MOBA_WINDOW_BASE_Y - CMobaPetHud::ReservedHeight()) : 390.f;   width = 32; height = 38;
+    const float mobaBaseY = y;
     float fOrigX = 385.f;
 
     EVENT_STATE PrevEventState = m_EventState;
@@ -2193,6 +2207,12 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
         else
         {
             x = fOrigX - (12 * width) + ((iSkillCount - 17) * width);
+        }
+
+        if (g_MobaLevel > 0)
+        {
+            x = MOBA_WINDOW_X + (iSkillCount % MOBA_WINDOW_COLUMNS) * MOBA_WINDOW_STEP_X;   // MOBA: a plain grid, rows growing upward
+            y = mobaBaseY - (iSkillCount / MOBA_WINDOW_COLUMNS) * height;
         }
 
         iSkillCount++;
@@ -2939,7 +2959,8 @@ bool SEASON3B::CNewUISkillList::Render()
     {
         if (m_bSkillList == true)
         {
-            x = 385; y = 390.f - (g_MobaLevel > 0 ? CMobaPetHud::ReservedHeight() : 0); width = 32; height = 38;
+            x = 385; y = (g_MobaLevel > 0) ? (MOBA_WINDOW_BASE_Y - CMobaPetHud::ReservedHeight()) : 390.f;   width = 32; height = 38;
+            const float mobaBaseY = y;
             float fOrigX = 385.f;
             int iSkillType = 0;
             int iSkillCount = 0;
@@ -2983,6 +3004,12 @@ bool SEASON3B::CNewUISkillList::Render()
                     else
                     {
                         x = fOrigX - (12 * width) + ((iSkillCount - 17) * width);
+                    }
+
+                    if (g_MobaLevel > 0)
+                    {
+                        x = MOBA_WINDOW_X + (iSkillCount % MOBA_WINDOW_COLUMNS) * MOBA_WINDOW_STEP_X;
+                        y = mobaBaseY - (iSkillCount / MOBA_WINDOW_COLUMNS) * height;
                     }
 
                     iSkillCount++;

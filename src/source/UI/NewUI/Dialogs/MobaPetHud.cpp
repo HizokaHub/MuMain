@@ -16,9 +16,9 @@ using Draw::Rect;
 
 namespace
 {
-    // Layout, in the 640x480 reference screen: centered over the skill bar (slots at x = 222 + 32 * i, i = 0..10, from y = 431), right above it.
-    constexpr int BAR_CENTER_X = 222 + 32 * 11 / 2;
-    constexpr int BAR_Y = 431;
+    // Layout, in the 640x480 reference screen: centered over the upper row of the action bar (the nine numbered slots, x = 4 + 34 * i, from y = 389), right above it.
+    constexpr int BAR_CENTER_X = 4 + (34 * 9 - 2) / 2;
+    constexpr int BAR_Y = 389;
     constexpr int BADGE_SIZE = 22;
     constexpr int BADGE_GAP = 3;
     constexpr int ROW_Y = BAR_Y - BADGE_SIZE - 3;
