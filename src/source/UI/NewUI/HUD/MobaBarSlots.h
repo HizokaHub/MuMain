@@ -25,7 +25,7 @@ namespace UI::Moba::BarSlots
     };
 
     constexpr int NUMBERED_COUNT = 9;
-    constexpr int SIDE_COUNT = 8;
+    constexpr int SIDE_COUNT = 9;
     constexpr int SLOT_COUNT = NUMBERED_COUNT + SIDE_COUNT;
     constexpr int NO_SLOT = -1;
 
@@ -42,10 +42,10 @@ namespace UI::Moba::BarSlots
     // The slot under the mouse, or NO_SLOT.
     int SlotAt();
 
-    // The key that works a slot ("1".."9", "Q".."T").
+    // The key that works a slot ("1".."9", "Q".."H").
     const wchar_t* KeyLabel(int slot);
 
-    // The virtual key of a slot ('1'..'9', 'Q'..'T').
+    // The virtual key of a slot ('1'..'9', 'Q'..'H').
     int KeyOf(int slot);
 
     // The side slot whose key was pressed this frame (not with Ctrl, Shift or Alt held), or NO_SLOT.
@@ -79,6 +79,9 @@ namespace UI::Moba::BarSlots
 
     // The life bar (lower half) and the shield bar (upper half) between the side slots and the first numbered slot.
     void RenderVitalBars();
+
+    // The mana bar (lower half) and the AG bar (upper half) after the letter slots, in the same style.
+    void RenderResourceBars();
 
     // The chat goes up over the top row of side slots while a match is on (ChatShift is how much, for the commander's view too).
     int ChatShift();

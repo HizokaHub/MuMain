@@ -625,9 +625,14 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
         }
     }
 
+    if (g_MobaLevel > 0)
+    {
+        return;   // in a MOBA match the mana is a bar of the action bar (MobaBarSlots::RenderResourceBars)
+    }
+
     // mana
     width = 45.f;
-    x = (g_MobaLevel > 0) ? 534.f : (256.f + 128.f + 53.f); // MOBA: right after the nine numbered slots
+    x = 256.f + 128.f + 53.f;
     height = 39.f;
     y = (float)REFERENCE_HEIGHT - 48.f;
 
@@ -648,6 +653,11 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
 
 void SEASON3B::CNewUIMainFrameWindow::RenderGuageAG()
 {
+    if (g_MobaLevel > 0)
+    {
+        return;   // in a MOBA match the AG is a bar of the action bar (MobaBarSlots::RenderResourceBars)
+    }
+
     float x, y, width, height;
     float fY, fH, fV;
 
@@ -672,7 +682,7 @@ void SEASON3B::CNewUIMainFrameWindow::RenderGuageAG()
     }
 
     width = 16.f, height = 39.f;
-    x = (g_MobaLevel > 0) ? 516.f : (256 + 128 + 36); y = (float)REFERENCE_HEIGHT - 49.f; // MOBA: right after the nine numbered slots
+    x = 256 + 128 + 36; y = (float)REFERENCE_HEIGHT - 49.f;
     fY = y + (fSkillMana * height);
     fH = height - (fSkillMana * height);
     fV = fSkillMana;
@@ -2858,7 +2868,7 @@ void SEASON3B::CNewUISkillList::RenderMobaSlot(int slot)
     }
 }
 
-// MOBA: the 17 slots of the action bar (keys 1-9 and Q W E R D F Y T). The vanilla HUD frame only decorates 5 slots, so each one gets its own drawn
+// MOBA: the 18 slots of the action bar (keys 1-9 below, Q W E R T Y D F H above). The vanilla HUD frame only decorates 5 slots, so each one gets its own drawn
 // frame; the strip that held the old potion count and the right-side command buttons is cleared first.
 void SEASON3B::CNewUISkillList::RenderMobaBar()
 {
@@ -2874,6 +2884,7 @@ void SEASON3B::CNewUISkillList::RenderMobaBar()
 
     UI::Moba::BarSlots::RenderSideBackground();
     UI::Moba::BarSlots::RenderVitalBars();
+    UI::Moba::BarSlots::RenderResourceBars();
     for (int slot = 0; slot < UI::Moba::BarSlots::SLOT_COUNT; ++slot)
     {
         RenderMobaSlot(slot);

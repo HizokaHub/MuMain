@@ -28,31 +28,30 @@ namespace UI::Moba::BarSlots
 namespace
 {
     // --- Layout (640x480 reference screen) ---
-    constexpr float NUMBERED_X0 = 222.f;
-    constexpr float NUMBERED_STEP = 32.f;
+    constexpr float NUMBERED_X0 = 4.f;
+    constexpr float NUMBERED_STEP = 34.f;
     constexpr float SIDE_X0 = 4.f;
     constexpr float SIDE_STEP = 34.f;
     constexpr float SLOT_WIDTH = 32.f;
     constexpr float SLOT_HEIGHT = 38.f;
     constexpr float BOTTOM_ROW_Y = 431.f;
     constexpr float TOP_ROW_Y = 389.f;
-    constexpr int SIDE_COLUMNS = 4;
     constexpr float BACKGROUND_X = 0.f;
     constexpr float BACKGROUND_Y = 428.f;
-    constexpr float BACKGROUND_WIDTH = 222.f;   // up to the first numbered slot: it also covers the old life orb and shield gauge
+    constexpr float BACKGROUND_WIDTH = 680.f;   // the whole strip: it also covers the old life orb, shield gauge, mana orb and the vanilla frame art
     constexpr float BACKGROUND_HEIGHT = 44.f;
 
-    constexpr int SIDE_KEYS[SIDE_COUNT] = { 'Q', 'W', 'E', 'R', 'D', 'F', 'T', 'Y' };
+    constexpr int SIDE_KEYS[SIDE_COUNT] = { 'Q', 'W', 'E', 'R', 'T', 'Y', 'D', 'F', 'H' };
     constexpr const wchar_t* LABELS[SLOT_COUNT] =
     {
         L"1", L"2", L"3", L"4", L"5", L"6", L"7", L"8", L"9",
-        L"Q", L"W", L"E", L"R", L"D", L"F", L"T", L"Y",
+        L"Q", L"W", L"E", L"R", L"T", L"Y", L"D", L"F", L"H",
     };
 
-    // Where the ward, the sweeper and the automatic potion start (the side slots D, T and Y).
-    constexpr int DEFAULT_POTION_SLOT = NUMBERED_COUNT + 4;
-    constexpr int DEFAULT_WARD_SLOT = NUMBERED_COUNT + 6;
-    constexpr int DEFAULT_SWEEPER_SLOT = NUMBERED_COUNT + 7;
+    // Where the ward, the sweeper and the automatic potion start (the side slots T, Y and D).
+    constexpr int DEFAULT_WARD_SLOT = NUMBERED_COUNT + 4;
+    constexpr int DEFAULT_SWEEPER_SLOT = NUMBERED_COUNT + 5;
+    constexpr int DEFAULT_POTION_SLOT = NUMBERED_COUNT + 6;
 
     // --- Keys, text and art ---
     constexpr float KEY_LABEL_INSET_X = 3.f;
@@ -297,7 +296,7 @@ namespace
 
     std::wstring SectionName(int heroClass)
     {
-        return L"Layout2Class" + std::to_wstring(heroClass);   // layout 2: the keys T and Y swapped places
+        return L"Layout3Class" + std::to_wstring(heroClass);   // layout 3: nine numbered slots below, nine letter slots above
     }
 
     void ApplyDefaults()
@@ -416,10 +415,7 @@ Rect SlotRect(int slot)
     if (!IsSide(slot))
         return { NUMBERED_X0 + NUMBERED_STEP * slot, BOTTOM_ROW_Y, SLOT_WIDTH, SLOT_HEIGHT };
 
-    const int side = slot - NUMBERED_COUNT;
-    const int column = side % SIDE_COLUMNS;
-    const int row = side / SIDE_COLUMNS;
-    return { SIDE_X0 + SIDE_STEP * column, row == 0 ? BOTTOM_ROW_Y : TOP_ROW_Y, SLOT_WIDTH, SLOT_HEIGHT };
+    return { SIDE_X0 + SIDE_STEP * (slot - NUMBERED_COUNT), TOP_ROW_Y, SLOT_WIDTH, SLOT_HEIGHT };
 }
 
 int SlotAt()
@@ -613,9 +609,8 @@ void RenderSideBackground()
 namespace
 {
     // --- Life and shield bars: one metal frame (the art of the slots, cut in nine pieces) with the two bars inside and a metal strip between them ---
-    constexpr float FRAME_X = 140.f;
-    constexpr float FRAME_Y = 431.f;
-    constexpr float FRAME_WIDTH = 80.f;
+    constexpr float FRAME_X = 312.f;              // right after the nine slots of each row
+    constexpr float FRAME_WIDTH = 160.f;
     constexpr float FRAME_HEIGHT = 38.f;
     constexpr float FRAME_INSET = 4.f;            // the metal border of the frame
     constexpr float BAR_HEIGHT = 13.f;
@@ -726,25 +721,49 @@ void UpdateChatPosition()
     g_pChatInputBox->SetWndPos(0, CHAT_INPUT_Y - ChatShift());
 }
 
+namespace
+{
+    // One frame with two bars: the top one and the lower one.
+    void DrawBarBox(float frameY, int topValue, int topMax, const float topColor[3], const wchar_t* topLabel,
+        int lowerValue, int lowerMax, const float lowerColor[3], const wchar_t* lowerLabel)
+    {
+        DrawFrame(FRAME_X, frameY, FRAME_WIDTH, FRAME_HEIGHT);
+
+        const float top = frameY + FRAME_INSET;
+        const float lower = top + BAR_HEIGHT + DIVIDER_HEIGHT;
+        DrawBar(top, topValue, topMax, topColor[0], topColor[1], topColor[2], topLabel);
+        DrawBar(lower, lowerValue, lowerMax, lowerColor[0], lowerColor[1], lowerColor[2], lowerLabel);
+
+        // The strip of metal between the two bars (the top edge of the slot art).
+        DrawArt(SLOT_ART_CORNER, 0.f, SLOT_ART_WIDTH - 2.f * SLOT_ART_CORNER, DIVIDER_ART_HEIGHT,
+            FRAME_X + FRAME_INSET - 1.f, top + BAR_HEIGHT + (DIVIDER_HEIGHT - DIVIDER_ART_HEIGHT) * 0.5f,
+            FRAME_WIDTH - 2.f * FRAME_INSET + 2.f, DIVIDER_ART_HEIGHT);
+    }
+
+    constexpr float SHIELD_COLOR[3] = { 0.9f, 0.75f, 0.2f };
+    constexpr float LIFE_COLOR[3] = { 0.85f, 0.12f, 0.12f };
+    constexpr float POISON_COLOR[3] = { 0.25f, 0.75f, 0.25f };
+    constexpr float AG_COLOR[3] = { 0.65f, 0.3f, 0.85f };
+    constexpr float MANA_COLOR[3] = { 0.2f, 0.4f, 0.95f };
+}
+
+// Bottom row, after the nine numbered slots: shield on top, life below.
 void RenderVitalBars()
 {
     const Vitals v = ReadVitals();
     const bool poisoned = g_isCharacterBuff((&Hero->Object), eDeBuff_Poison);
+    DrawBarBox(BOTTOM_ROW_Y, v.shield, v.shieldMax, SHIELD_COLOR, L"SD", v.life, v.lifeMax, poisoned ? POISON_COLOR : LIFE_COLOR, L"HP");
+}
 
-    DrawFrame(FRAME_X, FRAME_Y, FRAME_WIDTH, FRAME_HEIGHT);
-
-    const float top = FRAME_Y + FRAME_INSET;
-    const float lower = top + BAR_HEIGHT + DIVIDER_HEIGHT;
-    DrawBar(top, v.shield, v.shieldMax, 0.9f, 0.75f, 0.2f, L"SD");
-    if (poisoned)
-        DrawBar(lower, v.life, v.lifeMax, 0.25f, 0.75f, 0.25f, L"HP");
-    else
-        DrawBar(lower, v.life, v.lifeMax, 0.85f, 0.12f, 0.12f, L"HP");
-
-    // The strip of metal between the two bars (the top edge of the slot art).
-    DrawArt(SLOT_ART_CORNER, 0.f, SLOT_ART_WIDTH - 2.f * SLOT_ART_CORNER, DIVIDER_ART_HEIGHT,
-        FRAME_X + FRAME_INSET - 1.f, top + BAR_HEIGHT + (DIVIDER_HEIGHT - DIVIDER_ART_HEIGHT) * 0.5f,
-        FRAME_WIDTH - 2.f * FRAME_INSET + 2.f, DIVIDER_ART_HEIGHT);
+// Top row, after the nine letter slots: AG on top, mana below.
+void RenderResourceBars()
+{
+    const bool master = gCharacterManager.IsMasterLevel(Hero->Class) == true;
+    const int manaMax = master ? (int)Master_Level_Data.wMaxMana : (int)CharacterAttribute->ManaMax;
+    const int agMax = master ? (int)Master_Level_Data.wMaxBP : (int)CharacterAttribute->SkillManaMax;
+    const int mana = std::max(0, std::min((int)CharacterAttribute->Mana, manaMax));
+    const int ag = std::max(0, std::min((int)CharacterAttribute->SkillMana, agMax));
+    DrawBarBox(TOP_ROW_Y, ag, agMax, AG_COLOR, L"AG", mana, manaMax, MANA_COLOR, L"MP");
 }
 
 }
