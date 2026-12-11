@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "UI/NewUI/HUD/MobaBarSlots.h"
 
+#include <algorithm>
 #include <string>
 
 #include "UI/NewUI/NewUISystem.h"            // g_pSystemLogBox
@@ -18,6 +19,7 @@
 #include "Render/Textures/ZzzOpenglUtil.h"   // RenderColor, EndRenderColor
 #include "Character/CharacterManager.h"
 #include "Network/Server/WSclient.h"         // g_MobaLevel, SendMobaVisionAction
+#include "Core/Utilities/_GlobalFunctions.h"   // g_isCharacterBuff
 
 namespace UI::Moba::BarSlots
 {
@@ -36,20 +38,20 @@ namespace
     constexpr int SIDE_COLUMNS = 4;
     constexpr float BACKGROUND_X = 0.f;
     constexpr float BACKGROUND_Y = 428.f;
-    constexpr float BACKGROUND_WIDTH = 152.f;
+    constexpr float BACKGROUND_WIDTH = 222.f;   // up to the first numbered slot: it also covers the old life orb and shield gauge
     constexpr float BACKGROUND_HEIGHT = 44.f;
 
-    constexpr int SIDE_KEYS[SIDE_COUNT] = { 'Q', 'W', 'E', 'R', 'D', 'F', 'Y', 'T' };
+    constexpr int SIDE_KEYS[SIDE_COUNT] = { 'Q', 'W', 'E', 'R', 'D', 'F', 'T', 'Y' };
     constexpr const wchar_t* LABELS[SLOT_COUNT] =
     {
         L"1", L"2", L"3", L"4", L"5", L"6", L"7", L"8", L"9",
-        L"Q", L"W", L"E", L"R", L"D", L"F", L"Y", L"T",
+        L"Q", L"W", L"E", L"R", L"D", L"F", L"T", L"Y",
     };
 
-    // Where the ward, the sweeper and the automatic potion start (the side slots D, Y and T).
+    // Where the ward, the sweeper and the automatic potion start (the side slots D, T and Y).
     constexpr int DEFAULT_POTION_SLOT = NUMBERED_COUNT + 4;
-    constexpr int DEFAULT_SWEEPER_SLOT = NUMBERED_COUNT + 6;
-    constexpr int DEFAULT_WARD_SLOT = NUMBERED_COUNT + 7;
+    constexpr int DEFAULT_WARD_SLOT = NUMBERED_COUNT + 6;
+    constexpr int DEFAULT_SWEEPER_SLOT = NUMBERED_COUNT + 7;
 
     // --- Keys, text and art ---
     constexpr float KEY_LABEL_INSET_X = 3.f;
@@ -294,7 +296,7 @@ namespace
 
     std::wstring SectionName(int heroClass)
     {
-        return L"Class" + std::to_wstring(heroClass);
+        return L"Layout2Class" + std::to_wstring(heroClass);   // layout 2: the keys T and Y swapped places
     }
 
     void ApplyDefaults()
@@ -509,6 +511,7 @@ bool IsAutoDrinking(int slot)
 
 void Update()
 {
+    UpdateChatPosition();
     if (g_MobaLevel <= 0 || Hero == nullptr || CharacterAttribute == nullptr)
         return;
 
@@ -604,6 +607,87 @@ void RenderSideBackground()
     RenderColor(BACKGROUND_X, BACKGROUND_Y, BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
     glColor3f(1.f, 1.f, 1.f);
     EndRenderColor();
+}
+
+namespace
+{
+    // --- Life and shield bars (they fill the space between the side slots and the first numbered slot) ---
+    constexpr float BARS_X = 140.f;
+    constexpr float BARS_WIDTH = 80.f;
+    constexpr float SHIELD_BAR_Y = 431.f;
+    constexpr float LIFE_BAR_Y = 451.f;
+    constexpr float BAR_HEIGHT = 18.f;
+    constexpr float BAR_BORDER = 1.f;
+    constexpr float BAR_TEXT_INSET_Y = 3.f;
+
+    struct Vitals
+    {
+        int life, lifeMax, shield, shieldMax;
+    };
+
+    Vitals ReadVitals()
+    {
+        const bool master = gCharacterManager.IsMasterLevel(Hero->Class) == true;
+        Vitals v;
+        v.lifeMax = master ? (int)Master_Level_Data.wMaxLife : (int)CharacterAttribute->LifeMax;
+        v.shieldMax = master ? (int)Master_Level_Data.wMaxShield : (int)CharacterAttribute->ShieldMax;
+        v.life = std::max(0, std::min((int)CharacterAttribute->Life, v.lifeMax));
+        v.shield = std::max(0, std::min((int)CharacterAttribute->Shield, v.shieldMax));
+        return v;
+    }
+
+    void RenderBar(float y, int value, int maximum, float r, float g, float b)
+    {
+        glColor4f(0.45f, 0.4f, 0.3f, 1.f);
+        RenderColor(BARS_X, y, BARS_WIDTH, BAR_HEIGHT);
+        glColor4f(0.05f, 0.05f, 0.05f, 1.f);
+        RenderColor(BARS_X + BAR_BORDER, y + BAR_BORDER, BARS_WIDTH - 2.f * BAR_BORDER, BAR_HEIGHT - 2.f * BAR_BORDER);
+        const float fraction = maximum > 0 ? std::min(1.f, (float)value / (float)maximum) : 0.f;
+        glColor4f(r, g, b, 1.f);
+        RenderColor(BARS_X + BAR_BORDER, y + BAR_BORDER, (BARS_WIDTH - 2.f * BAR_BORDER) * fraction, BAR_HEIGHT - 2.f * BAR_BORDER);
+        glColor3f(1.f, 1.f, 1.f);
+        EndRenderColor();
+
+        wchar_t text[32];
+        swprintf(text, 32, L"%d / %d", value, maximum);
+        g_pRenderText->SetFont(g_hFontBold);
+        g_pRenderText->SetBgColor(0, 0, 0, 0);
+        g_pRenderText->SetTextColor(255, 255, 255, TEXT_ALPHA);
+        g_pRenderText->RenderText((int)(BARS_X + BARS_WIDTH * 0.5f), (int)(y + BAR_TEXT_INSET_Y), text, 0, 0, RT3_SORT_CENTER);
+    }
+
+    // --- The chat sits above the new top row of side slots ---
+    constexpr int CHAT_LOG_Y = 480 - 50 - 47;      // where NewUISystem creates the chat
+    constexpr int CHAT_INPUT_Y = 480 - 51 - 47;
+    constexpr int CHAT_RAISE = 46;
+    bool s_chatRaised = false;
+}
+
+int ChatShift()
+{
+    return g_MobaLevel > 0 ? CHAT_RAISE : 0;
+}
+
+void UpdateChatPosition()
+{
+    const bool want = g_MobaLevel > 0;
+    if (want == s_chatRaised || g_pChatListBox == nullptr || g_pChatInputBox == nullptr)
+        return;
+
+    s_chatRaised = want;
+    g_pChatListBox->SetPosition(0, CHAT_LOG_Y - ChatShift());
+    g_pChatInputBox->SetWndPos(0, CHAT_INPUT_Y - ChatShift());
+}
+
+void RenderVitalBars()
+{
+    const Vitals v = ReadVitals();
+    const bool poisoned = g_isCharacterBuff((&Hero->Object), eDeBuff_Poison);
+    RenderBar(SHIELD_BAR_Y, v.shield, v.shieldMax, 0.85f, 0.7f, 0.15f);
+    if (poisoned)
+        RenderBar(LIFE_BAR_Y, v.life, v.lifeMax, 0.2f, 0.65f, 0.2f);
+    else
+        RenderBar(LIFE_BAR_Y, v.life, v.lifeMax, 0.75f, 0.1f, 0.1f);
 }
 
 }

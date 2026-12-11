@@ -77,6 +77,13 @@ namespace UI::Moba::BarSlots
     void Render3D();
     void RenderCounts();
 
+    // The life bar (lower half) and the shield bar (upper half) between the side slots and the first numbered slot.
+    void RenderVitalBars();
+
+    // The chat goes up over the top row of side slots while a match is on (ChatShift is how much, for the commander's view too).
+    int ChatShift();
+    void UpdateChatPosition();
+
     // Draws the empty frame behind the side slots (covers the old Q W E R art of the main frame).
     void RenderSideBackground();
 }

@@ -601,25 +601,28 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
     height = 39.f;
     y = (float)REFERENCE_HEIGHT - 48.f;
 
-    fY = y + (fLife * height);
-    fH = height - (fLife * height);
-    fV = fLife;
-    if (g_isCharacterBuff((&Hero->Object), eDeBuff_Poison))
-    {
-        RenderBitmap(IMAGE_GAUGE_GREEN, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
-    }
-    else
-    {
-        RenderBitmap(IMAGE_GAUGE_RED, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
-    }
-
-    SEASON3B::RenderNumber(x + 25, REFERENCE_HEIGHT - 18, wLife);
-
     wchar_t strTipText[256];
-    if (SEASON3B::CheckMouseIn(x, y, width, height) == true)
+    if (g_MobaLevel <= 0)   // in a MOBA match the life is a bar of the action bar (MobaBarSlots::RenderVitalBars)
     {
-        mu_swprintf(strTipText, I18N::Game::LifeDD, wLife, wLifeMax);
-        RenderTipText((int)x, (int)418, strTipText);
+        fY = y + (fLife * height);
+        fH = height - (fLife * height);
+        fV = fLife;
+        if (g_isCharacterBuff((&Hero->Object), eDeBuff_Poison))
+        {
+            RenderBitmap(IMAGE_GAUGE_GREEN, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
+        }
+        else
+        {
+            RenderBitmap(IMAGE_GAUGE_RED, x, fY, width, fH, 0.f, fV * height / 64.f, width / 64.f, (1.0f - fV) * height / 64.f);
+        }
+
+        SEASON3B::RenderNumber(x + 25, REFERENCE_HEIGHT - 18, wLife);
+
+        if (SEASON3B::CheckMouseIn(x, y, width, height) == true)
+        {
+            mu_swprintf(strTipText, I18N::Game::LifeDD, wLife, wLifeMax);
+            RenderTipText((int)x, (int)418, strTipText);
+        }
     }
 
     // mana
@@ -688,6 +691,11 @@ void SEASON3B::CNewUIMainFrameWindow::RenderGuageAG()
 
 void SEASON3B::CNewUIMainFrameWindow::RenderGuageSD()
 {
+    if (g_MobaLevel > 0)
+    {
+        return;   // in a MOBA match the shield is a bar of the action bar (MobaBarSlots::RenderVitalBars)
+    }
+
     float x, y, width, height;
     float fY, fH, fV;
     DWORD wMaxShield, wShield;
@@ -2865,6 +2873,7 @@ void SEASON3B::CNewUISkillList::RenderMobaBar()
     EndRenderColor();
 
     UI::Moba::BarSlots::RenderSideBackground();
+    UI::Moba::BarSlots::RenderVitalBars();
     for (int slot = 0; slot < UI::Moba::BarSlots::SLOT_COUNT; ++slot)
     {
         RenderMobaSlot(slot);

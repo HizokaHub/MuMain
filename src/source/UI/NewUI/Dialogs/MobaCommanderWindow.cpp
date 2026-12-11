@@ -538,7 +538,7 @@ namespace
     // The chat goes up above the console while the RTS view is on (it would sit under it otherwise), and comes back afterwards.
     void MoveChat(bool raised)
     {
-        const int shift = raised ? CHAT_RAISE : 0;
+        const int shift = raised ? CHAT_RAISE : UI::Moba::BarSlots::ChatShift();
         if (g_pChatListBox != nullptr)
             g_pChatListBox->SetPosition(0, CHAT_LOG_Y - shift);
         if (g_pChatInputBox != nullptr)
