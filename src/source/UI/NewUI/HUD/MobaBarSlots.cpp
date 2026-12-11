@@ -7,6 +7,7 @@
 #include "UI/NewUI/NewUISystem.h"            // g_pSystemLogBox
 #include "UI/NewUI/NewUICommon.h"            // IsPress, CheckMouseIn, RenderNumber
 #include "UI/NewUI/HUD/MobaVisionSlots.h"
+#include "UI/NewUI/HUD/NewUIMainFrameWindow.h"   // IMAGE_SKILLBOX
 #include "UI/NewUI/Inventory/NewUIInventoryCtrl.h"
 #include "UI/NewUI/Inventory/NewUIMyInventory.h"   // g_pMyInventory, CanRegisterItemHotKey
 #include "UI/Legacy/UIControls.h"            // g_pRenderText
@@ -611,14 +612,21 @@ void RenderSideBackground()
 
 namespace
 {
-    // --- Life and shield bars (they fill the space between the side slots and the first numbered slot) ---
-    constexpr float BARS_X = 140.f;
-    constexpr float BARS_WIDTH = 80.f;
-    constexpr float SHIELD_BAR_Y = 431.f;
-    constexpr float LIFE_BAR_Y = 451.f;
-    constexpr float BAR_HEIGHT = 18.f;
-    constexpr float BAR_BORDER = 1.f;
-    constexpr float BAR_TEXT_INSET_Y = 3.f;
+    // --- Life and shield bars: one metal frame (the art of the slots, cut in nine pieces) with the two bars inside and a metal strip between them ---
+    constexpr float FRAME_X = 140.f;
+    constexpr float FRAME_Y = 431.f;
+    constexpr float FRAME_WIDTH = 80.f;
+    constexpr float FRAME_HEIGHT = 38.f;
+    constexpr float FRAME_INSET = 4.f;            // the metal border of the frame
+    constexpr float BAR_HEIGHT = 13.f;
+    constexpr float DIVIDER_HEIGHT = 4.f;
+    constexpr float DIVIDER_ART_HEIGHT = 3.f;
+    constexpr float BAR_TEXT_INSET_Y = 1.f;
+    constexpr float BAR_SHADE = 0.6f;             // the lower part of a bar is darker than its top
+    constexpr float BAR_SHEEN_ALPHA = 0.3f;
+    constexpr float SLOT_ART_WIDTH = 32.f;        // IMAGE_SKILLBOX in texels
+    constexpr float SLOT_ART_HEIGHT = 38.f;
+    constexpr float SLOT_ART_CORNER = 6.f;
 
     struct Vitals
     {
@@ -636,24 +644,63 @@ namespace
         return v;
     }
 
-    void RenderBar(float y, int value, int maximum, float r, float g, float b)
+    // A piece of the slot art (in texels) drawn into a rectangle of the screen.
+    void DrawArt(float sx, float sy, float sw, float sh, float x, float y, float w, float h)
     {
-        glColor4f(0.45f, 0.4f, 0.3f, 1.f);
-        RenderColor(BARS_X, y, BARS_WIDTH, BAR_HEIGHT);
-        glColor4f(0.05f, 0.05f, 0.05f, 1.f);
-        RenderColor(BARS_X + BAR_BORDER, y + BAR_BORDER, BARS_WIDTH - 2.f * BAR_BORDER, BAR_HEIGHT - 2.f * BAR_BORDER);
+        SEASON3B::RenderImageStretch(SEASON3B::CNewUISkillList::IMAGE_SKILLBOX, x, y, w, h, sx, sy, sw, sh);
+    }
+
+    // The frame of a slot at any size: the four corners as they are, the edges and the centre stretched.
+    void DrawFrame(float x, float y, float w, float h)
+    {
+        const float c = SLOT_ART_CORNER;
+        const float mw = SLOT_ART_WIDTH - 2.f * c;
+        const float mh = SLOT_ART_HEIGHT - 2.f * c;
+        DrawArt(c, c, mw, mh, x + c, y + c, w - 2.f * c, h - 2.f * c);
+        DrawArt(c, 0.f, mw, c, x + c, y, w - 2.f * c, c);
+        DrawArt(c, SLOT_ART_HEIGHT - c, mw, c, x + c, y + h - c, w - 2.f * c, c);
+        DrawArt(0.f, c, c, mh, x, y + c, c, h - 2.f * c);
+        DrawArt(SLOT_ART_WIDTH - c, c, c, mh, x + w - c, y + c, c, h - 2.f * c);
+        DrawArt(0.f, 0.f, c, c, x, y, c, c);
+        DrawArt(SLOT_ART_WIDTH - c, 0.f, c, c, x + w - c, y, c, c);
+        DrawArt(0.f, SLOT_ART_HEIGHT - c, c, c, x, y + h - c, c, c);
+        DrawArt(SLOT_ART_WIDTH - c, SLOT_ART_HEIGHT - c, c, c, x + w - c, y + h - c, c, c);
+    }
+
+    void DrawBar(float y, int value, int maximum, float r, float g, float b, const wchar_t* label)
+    {
+        const float x = FRAME_X + FRAME_INSET;
+        const float w = FRAME_WIDTH - 2.f * FRAME_INSET;
         const float fraction = maximum > 0 ? std::min(1.f, (float)value / (float)maximum) : 0.f;
-        glColor4f(r, g, b, 1.f);
-        RenderColor(BARS_X + BAR_BORDER, y + BAR_BORDER, (BARS_WIDTH - 2.f * BAR_BORDER) * fraction, BAR_HEIGHT - 2.f * BAR_BORDER);
+
+        glColor4f(0.f, 0.f, 0.f, 1.f);
+        RenderColor(x, y, w, BAR_HEIGHT);
+        glColor4f(0.12f, 0.12f, 0.12f, 1.f);
+        RenderColor(x + 1.f, y + 1.f, w - 2.f, BAR_HEIGHT - 2.f);
+        if (fraction > 0.f)
+        {
+            const float filled = (w - 2.f) * fraction;
+            glColor4f(r * BAR_SHADE, g * BAR_SHADE, b * BAR_SHADE, 1.f);
+            RenderColor(x + 1.f, y + 1.f, filled, BAR_HEIGHT - 2.f);
+            glColor4f(r, g, b, 1.f);
+            RenderColor(x + 1.f, y + 1.f, filled, (BAR_HEIGHT - 2.f) * 0.5f);
+            glColor4f(1.f, 1.f, 1.f, BAR_SHEEN_ALPHA);
+            RenderColor(x + 1.f, y + 1.f, filled, 1.f);
+        }
         glColor3f(1.f, 1.f, 1.f);
         EndRenderColor();
 
-        wchar_t text[32];
-        swprintf(text, 32, L"%d / %d", value, maximum);
+        wchar_t text[48];
+        swprintf(text, 48, L"%ls %d/%d", label, value, maximum);
+        const int left = (int)x;
+        const int boxWidth = (int)w;
+        const int ty = (int)(y + BAR_TEXT_INSET_Y);
         g_pRenderText->SetFont(g_hFontBold);
         g_pRenderText->SetBgColor(0, 0, 0, 0);
+        g_pRenderText->SetTextColor(0, 0, 0, TEXT_ALPHA);
+        g_pRenderText->RenderText(left + 1, ty + 1, text, boxWidth, 0, RT3_SORT_CENTER);
         g_pRenderText->SetTextColor(255, 255, 255, TEXT_ALPHA);
-        g_pRenderText->RenderText((int)(BARS_X + BARS_WIDTH * 0.5f), (int)(y + BAR_TEXT_INSET_Y), text, 0, 0, RT3_SORT_CENTER);
+        g_pRenderText->RenderText(left, ty, text, boxWidth, 0, RT3_SORT_CENTER);
     }
 
     // --- The chat sits above the new top row of side slots ---
@@ -683,11 +730,21 @@ void RenderVitalBars()
 {
     const Vitals v = ReadVitals();
     const bool poisoned = g_isCharacterBuff((&Hero->Object), eDeBuff_Poison);
-    RenderBar(SHIELD_BAR_Y, v.shield, v.shieldMax, 0.85f, 0.7f, 0.15f);
+
+    DrawFrame(FRAME_X, FRAME_Y, FRAME_WIDTH, FRAME_HEIGHT);
+
+    const float top = FRAME_Y + FRAME_INSET;
+    const float lower = top + BAR_HEIGHT + DIVIDER_HEIGHT;
+    DrawBar(top, v.shield, v.shieldMax, 0.9f, 0.75f, 0.2f, L"SD");
     if (poisoned)
-        RenderBar(LIFE_BAR_Y, v.life, v.lifeMax, 0.2f, 0.65f, 0.2f);
+        DrawBar(lower, v.life, v.lifeMax, 0.25f, 0.75f, 0.25f, L"HP");
     else
-        RenderBar(LIFE_BAR_Y, v.life, v.lifeMax, 0.75f, 0.1f, 0.1f);
+        DrawBar(lower, v.life, v.lifeMax, 0.85f, 0.12f, 0.12f, L"HP");
+
+    // The strip of metal between the two bars (the top edge of the slot art).
+    DrawArt(SLOT_ART_CORNER, 0.f, SLOT_ART_WIDTH - 2.f * SLOT_ART_CORNER, DIVIDER_ART_HEIGHT,
+        FRAME_X + FRAME_INSET - 1.f, top + BAR_HEIGHT + (DIVIDER_HEIGHT - DIVIDER_ART_HEIGHT) * 0.5f,
+        FRAME_WIDTH - 2.f * FRAME_INSET + 2.f, DIVIDER_ART_HEIGHT);
 }
 
 }
