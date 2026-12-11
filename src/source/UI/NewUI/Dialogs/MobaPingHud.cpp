@@ -244,13 +244,13 @@ namespace
     // The allied wards in the world: the minimap feed lists them (kind 4, the HP byte is the share of their life left). A soft green glow with an eye on a
     // small disc that floats a little over the spot; in the last fifth of its life it fades and blinks, so the team knows it is about to go out.
     constexpr BYTE FEED_WARD = 4;
-    constexpr float WARD_ICON_WIDTH = 22.f;
-    constexpr float WARD_GLOW_WIDTH = 46.f;
+    constexpr float WARD_ICON_WIDTH = 14.3f;   // 22 reducido un 35 % (pedido 2026-12-10)
+    constexpr float WARD_GLOW_WIDTH = 30.f;    // 46 reducido un 35 %
     constexpr float WARD_LOW_LIFE = 20.f;
     // The eye floats about 5 m over the ground (a champion is 2-3 m tall, about 170 world units, so 5 m is some 340); a faint mark on the ground under it
     // says where the ward really stands.
-    constexpr float WARD_FLOAT_HEIGHT = 340.f;
-    constexpr float WARD_GROUND_WIDTH = 30.f;
+    constexpr float WARD_FLOAT_HEIGHT = 440.f;  // 340 + un poco más arriba (pedido 2026-12-10)
+    constexpr float WARD_GROUND_WIDTH = 19.5f;  // 30 reducido un 35 %
 
     bool AnyWard()
     {
