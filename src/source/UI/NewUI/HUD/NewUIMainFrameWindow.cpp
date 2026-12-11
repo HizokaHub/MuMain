@@ -33,6 +33,7 @@
 #include "World/Moba/MobaGoldenDots.h"   // golden monsters alive (scoreboard counter)
 #include "UI/NewUI/Dialogs/MobaPetHud.h"   // CMobaPetHud::ReservedHeight (the skill window moves over the pet badges)
 #include "World/Moba/MobaSummon.h"   // the keys 1 and 2 cast the skills of the Elf's creature while she commands it
+#include "UI/NewUI/HUD/MobaVisionSlots.h"   // ward and sweeper boxes of the MOBA bar
 #include "World/Moba/MobaPuppet.h"   // control of a disconnected teammate: Ctrl tap and number keys
 #include "UI/Legacy/UIControls.h"    // g_pRenderText (MOBA TAB scoreboard)
 #include "App/Platform/Windows/Winmain.h" // g_hFontBold
@@ -2658,41 +2659,10 @@ void SEASON3B::CNewUISkillList::RenderCurrentSkillAndHotSkillList()
 
         if (moba)
         {
-            // Decorative filler frames in the slot-10 / slot-11 positions, so the
-            // strip between the last skill slot and the relocated AG / Mana gauges
-            // is not raw black.
-            // Slot 10: ward (key 0, click). Slot 11: sweeper (key -, click).
+            // Slot 10: ward, slot 11: sweeper (click or their keys): an icon and the charges left of each (no cooldown; refilled in the base).
             SEASON3B::RenderImage(IMAGE_SKILLBOX, baseX + 32.f * 9.f, y, width, height);
             SEASON3B::RenderImage(IMAGE_SKILLBOX, baseX + 32.f * 10.f, y, width, height);
-            g_pRenderText->SetFont(g_hFontBold);
-            g_pRenderText->SetBgColor(0, 0, 0, 0);
-            g_pRenderText->SetTextColor(255, 230, 120, 255);
-            g_pRenderText->RenderText((int)((baseX + 32.f * 9.f + 16.f)), (int)((y + 10.f)), L"Ward", 0, 0, RT3_SORT_CENTER);
-            g_pRenderText->RenderText((int)((baseX + 32.f * 10.f + 16.f)), (int)((y + 10.f)), L"Barr.", 0, 0, RT3_SORT_CENTER);
-            // Ward: the wards the hero has standing out of the most it may have (the key is 0). Sweeper: the key (-) while it is ready, the seconds left while it recharges.
-            wchar_t wardCount[16];
-            swprintf(wardCount, 16, L"%d/%d", g_MobaVisionWards, g_MobaVisionMaxWards);
-            g_pRenderText->SetTextColor(200, 200, 200, 255);
-            g_pRenderText->RenderText((int)((baseX + 32.f * 9.f + 16.f)), (int)((y + 24.f)), wardCount, 0, 0, RT3_SORT_CENTER);
-            g_pRenderText->RenderText((int)((baseX + 32.f * 10.f + 16.f)), (int)((y + 24.f)), L"-", 0, 0, RT3_SORT_CENTER);
-
-            const double sweepLeftMs = g_MobaSweepReadyAtMs - WorldTime;
-            if (g_MobaSweepReadyAtMs > 0.0 && sweepLeftMs > 0.0)
-            {
-                const float sweepX = baseX + 32.f * 10.f;
-                float frac = (float)(sweepLeftMs / 90000.0);   // MobaVision.SweepCooldownSeconds
-                if (frac > 1.f) frac = 1.f;
-                const float innerH = height - 4.f;
-                const float sweepH = innerH * frac;
-                glColor4f(0.f, 0.f, 0.f, 0.62f);
-                RenderColor(sweepX + 2.f, y + 2.f + (innerH - sweepH), width - 4.f, sweepH);
-                glColor3f(1.f, 1.f, 1.f);
-                EndRenderColor();
-
-                glColor3f(1.f, 1.f, 0.9f);
-                SEASON3B::RenderNumber(sweepX + width * 0.5f - 6.f, y + height * 0.5f - 5.f, (int)((sweepLeftMs / 1000.0) + 0.999));
-                glColor3f(1.f, 1.f, 1.f);
-            }
+            UI::Moba::VisionSlots::Render(baseX, y, width, height);
         }
 
         if (!moba)

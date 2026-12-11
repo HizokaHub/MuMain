@@ -14678,6 +14678,9 @@ void ReceiveMobaMinimap(const BYTE* ReceiveBuffer)
 int    g_MobaVisionWards = 0;
 int    g_MobaVisionMaxWards = 3;
 double g_MobaSweepReadyAtMs = 0.0;
+int    g_MobaWardCharges = 5;
+int    g_MobaSweepCharges = 5;
+int    g_MobaChargesMax = 5;
 
 void ReceiveMobaVisionStatus(std::span<const BYTE> packet)
 {
@@ -14688,6 +14691,17 @@ void ReceiveMobaVisionStatus(std::span<const BYTE> packet)
     g_MobaVisionMaxWards = packet[5] > 0 ? packet[5] : 3;
     const int sweepSeconds = packet[6] | (packet[7] << 8);
     g_MobaSweepReadyAtMs = sweepSeconds > 0 ? WorldTime + sweepSeconds * 1000.0 : 0.0;
+}
+
+// C1 08 D5 42 wardCharges sweepCharges maxCharges 0: the ward and sweeper charges left (refilled in the base; neither has a cooldown).
+void ReceiveMobaVisionCharges(std::span<const BYTE> packet)
+{
+    if (packet.size() < 7)
+        return;
+
+    g_MobaWardCharges = packet[4];
+    g_MobaSweepCharges = packet[5];
+    g_MobaChargesMax = packet[6] > 0 ? packet[6] : g_MobaChargesMax;
 }
 
 double       g_MobaScoreboardTime = 0.0;
@@ -15408,6 +15422,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x41:
             ReceiveMobaVisionStatus(received_span);
+            break;
+        case 0x42:
+            ReceiveMobaVisionCharges(received_span);
             break;
         }
     }

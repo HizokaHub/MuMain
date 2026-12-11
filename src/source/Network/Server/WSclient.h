@@ -147,7 +147,11 @@ void ReceiveMobaMinimap(const BYTE* ReceiveBuffer);
 extern int    g_MobaVisionWards;
 extern int    g_MobaVisionMaxWards;
 extern double g_MobaSweepReadyAtMs;
+extern int    g_MobaWardCharges;
+extern int    g_MobaSweepCharges;
+extern int    g_MobaChargesMax;
 void ReceiveMobaVisionStatus(std::span<const BYTE> packet);
+void ReceiveMobaVisionCharges(std::span<const BYTE> packet);
 
 // MOBA fountains (packet C1 D5 11): owner 0 neutral / 1 blue / 2 red, capture progress of each team in %, contested flag.
 // The two fountain centres are fixed (tile x, y) and mirror the server (MobaFountains.Positions); defined in MapManager.cpp.

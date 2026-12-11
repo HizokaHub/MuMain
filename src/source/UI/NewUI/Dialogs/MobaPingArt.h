@@ -13,6 +13,7 @@ namespace UI::Moba::PingArt
     constexpr int CELL_ARROW = 12;
     constexpr int CELL_DISC = 13;
     constexpr int CELL_BORDER = 14;
+    constexpr int CELL_SWEEPER = 15;   // the sweeper icon of the HUD (a broom)
 
     struct Tint
     {
