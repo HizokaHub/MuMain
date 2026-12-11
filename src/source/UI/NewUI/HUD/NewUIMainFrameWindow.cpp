@@ -33,7 +33,8 @@
 #include "World/Moba/MobaGoldenDots.h"   // golden monsters alive (scoreboard counter)
 #include "UI/NewUI/Dialogs/MobaPetHud.h"   // CMobaPetHud::ReservedHeight (the skill window moves over the pet badges)
 #include "World/Moba/MobaSummon.h"   // the keys 1 and 2 cast the skills of the Elf's creature while she commands it
-#include "UI/NewUI/HUD/MobaVisionSlots.h"   // ward and sweeper boxes of the MOBA bar
+#include "UI/NewUI/HUD/MobaVisionSlots.h"   // ward and sweeper icons of the MOBA bar
+#include "UI/NewUI/HUD/MobaBarSlots.h"       // the 17 slots of the MOBA bar
 #include "World/Moba/MobaPuppet.h"   // control of a disconnected teammate: Ctrl tap and number keys
 #include "UI/Legacy/UIControls.h"    // g_pRenderText (MOBA TAB scoreboard)
 #include "App/Platform/Windows/Winmain.h" // g_hFontBold
@@ -320,29 +321,35 @@ void RenderMobaScoreboardOverlay()
 
 // MOBA recall / teleport channel: a bar over the bottom HUD that fills while the server channels.
 // Fountains: holding F next to one channels its capture (C1 D5 0F on, repeated every 0.5 s while held, off on release).
+// Whether the hero is close enough to a fountain or a jungle totem to capture it (the key F is then the capture, not a bar slot).
+static bool IsNearMobaFountain()
+{
+    if (g_MobaLevel <= 0 || Hero == NULL)
+        return false;
+
+    for (int i = 0; i < MOBA_FOUNTAIN_COUNT; ++i)
+    {
+        const float dx = (float)Hero->PositionX - (float)g_MobaFountains[i][0];
+        const float dy = (float)Hero->PositionY - (float)g_MobaFountains[i][1];
+        if (dx * dx + dy * dy <= 6.5f * 6.5f)   // the server needs 5.5 tiles
+            return true;
+    }
+    for (int k = 0; k < MOBA_TOTEM_COUNT; ++k)
+    {
+        const float dx = (float)Hero->PositionX - (float)g_MobaTotems[k][0];
+        const float dy = (float)Hero->PositionY - (float)g_MobaTotems[k][1];
+        if (dx * dx + dy * dy <= 6.5f * 6.5f)
+            return true;
+    }
+    return false;
+}
+
 static void UpdateMobaFountainKey()
 {
     static bool s_held = false;
     static double s_lastSend = 0.0;
 
-    bool inReach = false;
-    if (g_MobaLevel > 0 && Hero != NULL)
-    {
-        for (int i = 0; i < MOBA_FOUNTAIN_COUNT; ++i)
-        {
-            const float dx = (float)Hero->PositionX - (float)g_MobaFountains[i][0];
-            const float dy = (float)Hero->PositionY - (float)g_MobaFountains[i][1];
-            if (dx * dx + dy * dy <= 6.5f * 6.5f)   // the server needs 5.5 tiles
-                inReach = true;
-        }
-        for (int k = 0; k < MOBA_TOTEM_COUNT; ++k)
-        {
-            const float dx = (float)Hero->PositionX - (float)g_MobaTotems[k][0];
-            const float dy = (float)Hero->PositionY - (float)g_MobaTotems[k][1];
-            if (dx * dx + dy * dy <= 6.5f * 6.5f)
-                inReach = true;
-        }
-    }
+    const bool inReach = IsNearMobaFountain();
 
     // The window is an SDL one, so g_hWnd is not reliable: ask whether the foreground window belongs to this process.
     bool processInForeground = false;
@@ -617,7 +624,7 @@ void SEASON3B::CNewUIMainFrameWindow::RenderLifeMana()
 
     // mana
     width = 45.f;
-    x = (g_MobaLevel > 0) ? 594.f : (256.f + 128.f + 53.f); // MOBA: past the slot-11 filler box
+    x = (g_MobaLevel > 0) ? 534.f : (256.f + 128.f + 53.f); // MOBA: right after the nine numbered slots
     height = 39.f;
     y = (float)REFERENCE_HEIGHT - 48.f;
 
@@ -662,7 +669,7 @@ void SEASON3B::CNewUIMainFrameWindow::RenderGuageAG()
     }
 
     width = 16.f, height = 39.f;
-    x = (g_MobaLevel > 0) ? 576.f : (256 + 128 + 36); y = (float)REFERENCE_HEIGHT - 49.f; // MOBA: past the slot-11 filler box
+    x = (g_MobaLevel > 0) ? 516.f : (256 + 128 + 36); y = (float)REFERENCE_HEIGHT - 49.f; // MOBA: right after the nine numbered slots
     fY = y + (fSkillMana * height);
     fH = height - (fSkillMana * height);
     fV = fSkillMana;
@@ -1309,6 +1316,11 @@ SEASON3B::CNewUIItemHotKey::~CNewUIItemHotKey()
 
 bool SEASON3B::CNewUIItemHotKey::UpdateKeyEvent()
 {
+    if (g_MobaLevel > 0)
+    {
+        return true;   // the MOBA potions live in the action bar (MobaBarSlots)
+    }
+
     int iIndex = -1;
 
     if (SEASON3B::IsPress('Q') == true)
@@ -1361,6 +1373,11 @@ bool SEASON3B::CNewUIItemHotKey::UpdateKeyEvent()
 
 bool SEASON3B::CNewUIItemHotKey::UpdateMouseEvent()
 {
+    if (g_MobaLevel > 0)
+    {
+        return true;   // the MOBA bar takes the dropped items itself
+    }
+
     // Only meaningful while an item is being dragged on the cursor.
     SEASON3B::CNewUIPickedItem* pPicked = g_pPickedItem;
     if (pPicked == NULL)
@@ -1641,6 +1658,12 @@ int SEASON3B::CNewUIItemHotKey::GetHotKeyLevel(int iHotKey)
 
 void SEASON3B::CNewUIItemHotKey::RenderItems()
 {
+    if (g_MobaLevel > 0)
+    {
+        UI::Moba::BarSlots::Render3D();
+        return;
+    }
+
     float x, y, width, height;
 
     for (int i = 0; i < HOTKEY_COUNT; ++i)
@@ -1660,6 +1683,12 @@ void SEASON3B::CNewUIItemHotKey::RenderItems()
 
 void SEASON3B::CNewUIItemHotKey::RenderItemCount()
 {
+    if (g_MobaLevel > 0)
+    {
+        UI::Moba::BarSlots::RenderCounts();
+        return;
+    }
+
     float x, y, width, height;
 
     glColor4f(1.f, 1.f, 1.f, 1.f);
@@ -1677,6 +1706,11 @@ void SEASON3B::CNewUIItemHotKey::RenderItemCount()
 
 void SEASON3B::CNewUIItemHotKey::UseItemRButton()
 {
+    if (g_MobaLevel > 0)
+    {
+        return;
+    }
+
     int x, y, width, height;
 
     for (int i = 0; i < HOTKEY_COUNT; ++i)
@@ -1816,26 +1850,6 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
         return true;
     }
 
-    // MOBA: clicking the slot-10 / slot-11 boxes places a ward / uses the sweeper.
-    if (g_MobaLevel > 0 && MouseLButtonPush)
-    {
-        if (SEASON3B::CheckMouseIn(222.f + 32.f * 9.f, 431.f, 32.f, 38.f))
-        {
-            MouseLButtonPush = false;   // one click is one order (the flag stays up while the button is held)
-            SendMobaVisionAction(0x0D);
-            PlayBuffer(SOUND_CLICK01);
-            return false;
-        }
-
-        if (SEASON3B::CheckMouseIn(222.f + 32.f * 10.f, 431.f, 32.f, 38.f))
-        {
-            MouseLButtonPush = false;   // one click is one order (the flag stays up while the button is held)
-            SendMobaVisionAction(0x0E);
-            PlayBuffer(SOUND_CLICK01);
-            return false;
-        }
-    }
-
     // Custom MOBA game mode: click a "+" box (drawn over each skill) to spend a champion
     // skill point on that skill - on the bottom bar (always) or the skill window.
     if (MouseLButtonPush)
@@ -1866,20 +1880,15 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
         }
     }
 
-    // Custom MOBA game mode: the bottom bar has 9 full-size slots (keys 1-9) laid
-    // out at x = 222 + 32*i. Handle click-to-select, drag slot->slot to rearrange,
-    // and a drop from the skill window here, then swallow the event so the vanilla
-    // 5-slot bar handler below never sees a MOBA slot.
+    // Custom MOBA game mode: the action bar has 17 slots (see MobaBarSlots.h). Handle click-to-use, drag slot->slot to swap, a drop from the skill window
+    // or from the inventory, and dragging a slot out of the bar to empty it; then swallow the event so the vanilla 5-slot bar handler below never sees a MOBA slot.
     if (g_MobaLevel > 0)
     {
-        int iHovBar = -1;
-        for (int i = 0; i < 9; ++i)
+        const int iHovBar = UI::Moba::BarSlots::SlotAt();
+
+        if (DropPickedItemOnBar(iHovBar))
         {
-            if (SEASON3B::CheckMouseIn(222.f + 32.f * i, 431.f, 32.f, 38.f) == true)
-            {
-                iHovBar = i;
-                break;
-            }
+            return false;
         }
 
         // Release of a skill-window -> bar drag (vanilla left the window skill index
@@ -1890,7 +1899,7 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
             const WORD wDrop = CharacterAttribute->Skill[m_iRenderSkillInfoType];
             if (wDrop != 0 && (wDrop < AT_SKILL_STUN || wDrop > AT_SKILL_REMOVAL_BUFF))
             {
-                SetHotKey(iHovBar + 1, m_iRenderSkillInfoType);
+                PlaceOnBar(iHovBar, { UI::Moba::BarSlots::Kind::Skill, (int)wDrop, 0 });
                 m_EventState = EVENT_NONE;
                 m_iMobaBarDragFrom = -1;
                 PlayBuffer(SOUND_CLICK01);
@@ -1903,47 +1912,59 @@ bool SEASON3B::CNewUISkillList::UpdateMouseEvent()
         {
             const int iFrom = m_iMobaBarDragFrom;
             m_iMobaBarDragFrom = -1;
+            const UI::Moba::BarSlots::Action dragged = BarActionAt(iFrom);
 
             if (iHovBar >= 0 && iHovBar != iFrom)
             {
-                const int iTmp = m_iHotKeySkillType[iFrom + 1];
-                m_iHotKeySkillType[iFrom + 1] = m_iHotKeySkillType[iHovBar + 1];
-                m_iHotKeySkillType[iHovBar + 1] = iTmp;
+                SwapBarSlots(iFrom, iHovBar);
                 PlayBuffer(SOUND_CLICK01);
                 return false;
             }
 
-            // Released on the same slot: treat as a plain click -> select as current.
-            if (iHovBar == iFrom && m_iHotKeySkillType[iFrom + 1] != -1)
+            // Released on the same slot: a plain click -> use it (a skill becomes the current one).
+            if (iHovBar == iFrom)
             {
-                m_wHeroPriorSkill = CharacterAttribute->Skill[Hero->CurrentSkill];
-                Hero->CurrentSkill = m_iHotKeySkillType[iFrom + 1];
+                if (dragged.kind == UI::Moba::BarSlots::Kind::None)
+                {
+                    return false;
+                }
+                UseBarSlot(iFrom);
                 PlayBuffer(SOUND_CLICK01);
                 return false;
+            }
+
+            // Released outside the bar: the skill or potion leaves it (the ward and the sweeper stay).
+            if (dragged.kind != UI::Moba::BarSlots::Kind::Ward && dragged.kind != UI::Moba::BarSlots::Kind::Sweeper)
+            {
+                SetBarAction(iFrom, UI::Moba::BarSlots::Action());
+                PlayBuffer(SOUND_CLICK01);
             }
             return true;
         }
 
         if (iHovBar >= 0)
         {
+            const UI::Moba::BarSlots::Action hovered = BarActionAt(iHovBar);
+
             // Press on a populated slot begins a drag.
             if (MouseLButtonPush == true && m_iMobaBarDragFrom < 0
-                && m_EventState == EVENT_NONE && m_iHotKeySkillType[iHovBar + 1] != -1)
+                && m_EventState == EVENT_NONE && hovered.kind != UI::Moba::BarSlots::Kind::None)
             {
                 m_iMobaBarDragFrom = iHovBar;
                 return false;
             }
 
-            // Hover a populated slot -> tooltip.
-            if (m_iHotKeySkillType[iHovBar + 1] != -1 && m_EventState == EVENT_NONE)
+            // Hover a skill -> tooltip.
+            if (hovered.kind == UI::Moba::BarSlots::Kind::Skill && m_EventState == EVENT_NONE)
             {
+                const UI::Moba::BarSlots::Rect r = UI::Moba::BarSlots::SlotRect(iHovBar);
                 m_bRenderSkillInfo = true;
-                m_iRenderSkillInfoType = m_iHotKeySkillType[iHovBar + 1];
-                m_iRenderSkillInfoPosX = (int)(222.f + 32.f * iHovBar) - 5;
-                m_iRenderSkillInfoPosY = 431;
+                m_iRenderSkillInfoType = BarSkillIndexAt(iHovBar);
+                m_iRenderSkillInfoPosX = (int)r.x - 5;
+                m_iRenderSkillInfoPosY = (int)r.y;
             }
 
-            // Any mouse activity over the 9-slot strip is ours: don't let the vanilla
+            // Any mouse activity over the bar is ours: don't let the vanilla
             // 5-slot handler (same x range for slots 1-5) also act on it.
             return false;
         }
@@ -2291,7 +2312,25 @@ bool SEASON3B::CNewUISkillList::UpdateKeyEvent()
     {
         if (SEASON3B::IsPress('1' + i))
         {
-            UseHotKey(i + 1);
+            if (g_MobaLevel > 0)
+            {
+                UseBarSlot(i);
+            }
+            else
+            {
+                UseHotKey(i + 1);
+            }
+        }
+    }
+
+    // MOBA: the side slots Q W E R D F Y T. Near a fountain or a totem the key F is the capture, so its slot does nothing there.
+    if (g_MobaLevel > 0 && !typingQuantity && !g_pChatInputBox->HaveFocus())
+    {
+        const int side = UI::Moba::BarSlots::SideSlotPressed();
+        if (side != UI::Moba::BarSlots::NO_SLOT && !(UI::Moba::BarSlots::KeyOf(side) == 'F' && IsNearMobaFountain()))
+        {
+            UseBarSlot(side);
+            return false;
         }
     }
 
@@ -2413,9 +2452,14 @@ int SEASON3B::CNewUISkillList::GetSkillIndex(int iSkillType)
 
 void SEASON3B::CNewUISkillList::UseHotKey(int iHotKey)
 {
-    if (m_iHotKeySkillType[iHotKey] != -1)
+    UseSkillIndex(m_iHotKeySkillType[iHotKey]);
+}
+
+void SEASON3B::CNewUISkillList::UseSkillIndex(int iSkillIndex)
+{
+    if (iSkillIndex != -1)
     {
-        if (m_iHotKeySkillType[iHotKey] >= AT_PET_COMMAND_DEFAULT && m_iHotKeySkillType[iHotKey] < AT_PET_COMMAND_END)
+        if (iSkillIndex >= AT_PET_COMMAND_DEFAULT && iSkillIndex < AT_PET_COMMAND_END)
         {
             if (Hero->m_pPet == NULL)
             {
@@ -2423,7 +2467,7 @@ void SEASON3B::CNewUISkillList::UseHotKey(int iHotKey)
             }
         }
 
-        auto wHotKeySkill = CharacterAttribute->Skill[m_iHotKeySkillType[iHotKey]];
+        auto wHotKeySkill = CharacterAttribute->Skill[iSkillIndex];
 
         if (wHotKeySkill == 0)
         {
@@ -2432,7 +2476,7 @@ void SEASON3B::CNewUISkillList::UseHotKey(int iHotKey)
 
         m_wHeroPriorSkill = CharacterAttribute->Skill[Hero->CurrentSkill];
 
-        Hero->CurrentSkill = m_iHotKeySkillType[iHotKey];
+        Hero->CurrentSkill = iSkillIndex;
 
         auto bySkill = CharacterAttribute->Skill[Hero->CurrentSkill];
 
@@ -2448,6 +2492,184 @@ void SEASON3B::CNewUISkillList::UseHotKey(int iHotKey)
     }
 }
 
+// ---- MOBA action bar: the skills of the numbered slots live in m_iHotKeySkillType (positions of CharacterAttribute->Skill[]), everything else in MobaBarSlots. ----
+
+int SEASON3B::CNewUISkillList::BarSkillIndexAt(int slot) const
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::IsSide;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+    using UI::Moba::BarSlots::CanHoldItem;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::NO_SLOT;
+    if (!IsSide(slot))
+    {
+        return (slot >= 0 && slot < NUMBERED_COUNT) ? m_iHotKeySkillType[slot + 1] : -1;
+    }
+
+    const Action& stored = Stored(slot);
+    if (stored.kind != Kind::Skill)
+    {
+        return -1;
+    }
+    for (int i = 0; i < MAX_MAGIC; ++i)
+    {
+        if (CharacterAttribute->Skill[i] == stored.value)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+UI::Moba::BarSlots::Action SEASON3B::CNewUISkillList::BarActionAt(int slot) const
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::IsSide;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+    using UI::Moba::BarSlots::CanHoldItem;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::NO_SLOT;
+    if (!IsSide(slot) && slot >= 0 && slot < NUMBERED_COUNT && m_iHotKeySkillType[slot + 1] != -1)
+    {
+        return { Kind::Skill, (int)CharacterAttribute->Skill[m_iHotKeySkillType[slot + 1]], 0 };
+    }
+    return Stored(slot);
+}
+
+void SEASON3B::CNewUISkillList::SetBarAction(int slot, const UI::Moba::BarSlots::Action& action)
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::IsSide;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+    using UI::Moba::BarSlots::CanHoldItem;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::NO_SLOT;
+    if (!IsSide(slot))
+    {
+        m_iHotKeySkillType[slot + 1] = (action.kind == Kind::Skill) ? GetSkillIndex(action.value) : -1;
+        SetStored(slot, action.kind == Kind::Skill ? Action() : action);
+        return;
+    }
+    SetStored(slot, action);
+}
+
+void SEASON3B::CNewUISkillList::SwapBarSlots(int slotA, int slotB)
+{
+    const UI::Moba::BarSlots::Action a = BarActionAt(slotA);
+    const UI::Moba::BarSlots::Action b = BarActionAt(slotB);
+    SetBarAction(slotA, b);
+    SetBarAction(slotB, a);
+}
+
+// Puts something dragged from outside the bar (the skill window, the inventory) in a slot. A skill lives in one slot only. The ward and the sweeper are
+// never lost: when the drop would replace one it goes to the first empty slot (and the drop is refused when there is none).
+bool SEASON3B::CNewUISkillList::PlaceOnBar(int slot, const UI::Moba::BarSlots::Action& action)
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::IsSide;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+    using UI::Moba::BarSlots::CanHoldItem;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::NO_SLOT;
+    const Action old = BarActionAt(slot);
+    if (old == action)
+    {
+        return true;
+    }
+
+    int emptySlot = NO_SLOT;
+    if (old.kind == Kind::Ward || old.kind == Kind::Sweeper)
+    {
+        for (int i = 0; i < SLOT_COUNT && emptySlot == NO_SLOT; ++i)
+        {
+            if (i != slot && BarActionAt(i).kind == Kind::None)
+            {
+                emptySlot = i;
+            }
+        }
+        if (emptySlot == NO_SLOT)
+        {
+            return false;
+        }
+    }
+
+    if (action.kind == Kind::Skill)
+    {
+        for (int i = 0; i < SLOT_COUNT; ++i)
+        {
+            if (i != slot && BarActionAt(i) == action)
+            {
+                SetBarAction(i, Action());
+            }
+        }
+    }
+
+    SetBarAction(slot, action);
+    if (emptySlot != NO_SLOT)
+    {
+        SetBarAction(emptySlot, old);
+    }
+    return true;
+}
+
+void SEASON3B::CNewUISkillList::UseBarSlot(int slot)
+{
+    if (BarActionAt(slot).kind == UI::Moba::BarSlots::Kind::Skill)
+    {
+        UseSkillIndex(BarSkillIndexAt(slot));
+        return;
+    }
+    UI::Moba::BarSlots::Use(slot);
+}
+
+// A potion (or other item) carried on the cursor and dropped on a slot. Holding Shift makes it the automatic potion slot instead.
+bool SEASON3B::CNewUISkillList::DropPickedItemOnBar(int slot)
+{
+    using UI::Moba::BarSlots::Action;
+    using UI::Moba::BarSlots::Kind;
+    using UI::Moba::BarSlots::IsSide;
+    using UI::Moba::BarSlots::Stored;
+    using UI::Moba::BarSlots::SetStored;
+    using UI::Moba::BarSlots::CanHoldItem;
+    using UI::Moba::BarSlots::NUMBERED_COUNT;
+    using UI::Moba::BarSlots::SLOT_COUNT;
+    using UI::Moba::BarSlots::NO_SLOT;
+    SEASON3B::CNewUIPickedItem* picked = g_pPickedItem;
+    const ITEM* item = (picked != NULL) ? picked->GetItem() : NULL;
+    if (item == NULL || slot == NO_SLOT || !MouseLButtonPush)
+    {
+        return false;
+    }
+
+    MouseLButtonPush = false;   // one click is one drop
+
+    if (CanHoldItem(item->Type))
+    {
+        const Action action = SEASON3B::IsRepeat(VK_SHIFT) ? Action{ Kind::AutoPotion, 0, 0 } : Action{ Kind::Item, (int)item->Type, (int)item->Level };
+        if (PlaceOnBar(slot, action))
+        {
+            PlayBuffer(SOUND_CLICK01);
+        }
+    }
+
+    // The item was only read, never moved: return it to its source slot.
+    SEASON3B::CNewUIInventoryCtrl::BackupPickedItem();
+    return true;
+}
+
 bool SEASON3B::CNewUISkillList::Update()
 {
     if (g_MobaLevel > 0 && CharacterAttribute != nullptr)
@@ -2456,6 +2678,7 @@ bool SEASON3B::CNewUISkillList::Update()
     }
 
     EnsureMobaDefaultBar();
+    UI::Moba::BarSlots::Update();
 
     if (IsArrayIn(Hero->CurrentSkill) == true)
     {
@@ -2523,154 +2746,170 @@ void SEASON3B::CNewUISkillList::EnsureMobaDefaultBar()
     s_mobaBarFilled = k > 1;   // with no skills yet (the list is still on its way) it tries again
 }
 
-void SEASON3B::CNewUISkillList::RenderCurrentSkillAndHotSkillList()
+void SEASON3B::CNewUISkillList::RenderBarSkill(int iSkillIndex, float x, float y, float width, float height)
 {
-    int i;
-    float x, y, width, height;
+    const bool moba = (g_MobaLevel > 0);
 
-    BYTE bySkillNumber = CharacterAttribute->SkillNumber;
-
-    m_MobaBarPlusBoxCount = 0;
-
-    if (bySkillNumber > 0)
+    if (iSkillIndex >= AT_PET_COMMAND_DEFAULT && iSkillIndex < AT_PET_COMMAND_END)
     {
-        const bool moba = (g_MobaLevel > 0);
-
-        int iStartSkillIndex = 1;
-        if (m_bHotKeySkillListUp)
+        if (Hero->m_pPet == NULL)
         {
-            iStartSkillIndex = 6;
+            return;
         }
+    }
 
-        // MOBA: all 9 hotkey slots in one row (keys 1-9), full size. The vanilla HUD
-        // frame art only decorates 5, so each MOBA slot gets its own drawn frame; the
-        // slots that would sit under the old potion / command boxes are cleared first.
-        const int slotCount = moba ? 9 : 5;
-        y = 431; width = 32; height = 38;
-        const float baseX = 222.f;
+    if (Hero->CurrentSkill == iSkillIndex)
+    {
+        SEASON3B::RenderImage(IMAGE_SKILLBOX_USE, x, y, width, height);
+    }
+    RenderSkillIcon(iSkillIndex, x + 6, y + 6, 20, 28);
 
-        if (moba)
+    // Custom MOBA game mode: skill level badge + "+" on the bar slot.
+    // iSkillIndex is an INDEX into CharacterAttribute->Skill[];
+    // the real skill number is Skill[thatIndex].
+    const int mobaIdx = iSkillIndex;
+    const int mobaNum = (mobaIdx >= 0 && mobaIdx < MAX_MAGIC) ? (int)CharacterAttribute->Skill[mobaIdx] : 0;
+
+    // Per-match cooldown sweep: darken the slot from the top down in proportion
+    // to the time left, and show the remaining whole seconds. Only once the
+    // post-cast grace window has elapsed - during it the skill is still castable.
+    if (moba && mobaNum > 0 && mobaNum < MOBA_MAX_SKILL_NUMBER
+        && g_MobaSkillCooldownEnd[mobaNum] > WorldTime
+        && WorldTime >= g_MobaSkillCooldownGraceEnd[mobaNum])
+    {
+        const double remainMs = g_MobaSkillCooldownEnd[mobaNum] - WorldTime;
+        const double fullMs = (g_MobaSkillCooldownFull[mobaNum] > 1.0)
+            ? g_MobaSkillCooldownFull[mobaNum] : remainMs;
+        float frac = (float)(remainMs / fullMs);
+        if (frac < 0.f) frac = 0.f;
+        if (frac > 1.f) frac = 1.f;
+
+        const float innerH = height - 4.f;
+        const float sweepH = innerH * frac;
+        glColor4f(0.f, 0.f, 0.f, 0.62f);
+        RenderColor(x + 2.f, y + 2.f + (innerH - sweepH), width - 4.f, sweepH);
+        glColor3f(1.f, 1.f, 1.f);
+        EndRenderColor();
+
+        const int secs = (int)((remainMs / 1000.0) + 0.999);
+        glColor3f(1.f, 1.f, 0.9f);
+        SEASON3B::RenderNumber(x + width * 0.5f - 4.f, y + height * 0.5f - 5.f, secs);
+        glColor3f(1.f, 1.f, 1.f);
+    }
+    if (moba && mobaNum > 0 && mobaNum < MOBA_MAX_SKILL_NUMBER && g_MobaHasSkill[mobaNum])
+    {
+        // Rank 0 = inactive until a point is put in it: the icon is darkened.
+        if (g_MobaSkillLevel[mobaNum] == 0)
         {
-            // Wipe the strip that held the potion count + right-side command buttons,
-            // from just after slot 5 up to the relocated AG gauge (~x 516).
-            glColor4f(0.f, 0.f, 0.f, 1.f);
-            RenderColor(baseX + 32.f * 5.f - 2.f, y - 3.f, 300.f, height + 6.f);
+            glColor4f(0.f, 0.f, 0.f, 0.68f);
+            RenderColor(x + 2.f, y + 2.f, width - 4.f, height - 4.f);
             glColor3f(1.f, 1.f, 1.f);
             EndRenderColor();
         }
 
-        for (i = 0; i < slotCount; ++i)
+        glColor3f(1.f, 0.85f, 0.2f);
+        SEASON3B::RenderNumber(x + 3.f, y + height - 13.f, (int)g_MobaSkillLevel[mobaNum]);
+        glColor3f(1.f, 1.f, 1.f);
+
+        if (MobaPointsFor(mobaNum) > 0 && g_MobaSkillLevel[mobaNum] < 5 && m_MobaBarPlusBoxCount < UI::Moba::BarSlots::SLOT_COUNT)
         {
-            int iIndex = moba ? (i + 1) : (iStartSkillIndex + i);
-            if (!moba && iIndex == 10)
-            {
-                iIndex = 0;
-            }
-
-            const float sx = baseX + 32.f * i;
-
-            if (moba)
-            {
-                SEASON3B::RenderImage(IMAGE_SKILLBOX, sx, y, width, height);
-            }
-
-            if (m_iHotKeySkillType[iIndex] == -1)
-            {
-                continue;
-            }
-
-            if (m_iHotKeySkillType[iIndex] >= AT_PET_COMMAND_DEFAULT && m_iHotKeySkillType[iIndex] < AT_PET_COMMAND_END)
-            {
-                if (Hero->m_pPet == NULL)
-                {
-                    continue;
-                }
-            }
-
-            if (Hero->CurrentSkill == m_iHotKeySkillType[iIndex])
-            {
-                SEASON3B::RenderImage(IMAGE_SKILLBOX_USE, sx, y, width, height);
-            }
-            RenderSkillIcon(m_iHotKeySkillType[iIndex], sx + 6, y + 6, 20, 28);
-
-            // Custom MOBA game mode: skill level badge + "+" on the bar slot.
-            // m_iHotKeySkillType[iIndex] is an INDEX into CharacterAttribute->Skill[];
-            // the real skill number is Skill[thatIndex].
-            const int mobaIdx = m_iHotKeySkillType[iIndex];
-            const int mobaNum = (mobaIdx >= 0 && mobaIdx < MAX_MAGIC) ? (int)CharacterAttribute->Skill[mobaIdx] : 0;
-
-            // Per-match cooldown sweep: darken the slot from the top down in proportion
-            // to the time left, and show the remaining whole seconds. Only once the
-            // post-cast grace window has elapsed - during it the skill is still castable.
-            if (moba && mobaNum > 0 && mobaNum < MOBA_MAX_SKILL_NUMBER
-                && g_MobaSkillCooldownEnd[mobaNum] > WorldTime
-                && WorldTime >= g_MobaSkillCooldownGraceEnd[mobaNum])
-            {
-                const double remainMs = g_MobaSkillCooldownEnd[mobaNum] - WorldTime;
-                const double fullMs = (g_MobaSkillCooldownFull[mobaNum] > 1.0)
-                    ? g_MobaSkillCooldownFull[mobaNum] : remainMs;
-                float frac = (float)(remainMs / fullMs);
-                if (frac < 0.f) frac = 0.f;
-                if (frac > 1.f) frac = 1.f;
-
-                const float innerH = height - 4.f;
-                const float sweepH = innerH * frac;
-                glColor4f(0.f, 0.f, 0.f, 0.62f);
-                RenderColor(sx + 2.f, y + 2.f + (innerH - sweepH), width - 4.f, sweepH);
-                glColor3f(1.f, 1.f, 1.f);
-                EndRenderColor();
-
-                const int secs = (int)((remainMs / 1000.0) + 0.999);
-                glColor3f(1.f, 1.f, 0.9f);
-                SEASON3B::RenderNumber(sx + width * 0.5f - 4.f, y + height * 0.5f - 5.f, secs);
-                glColor3f(1.f, 1.f, 1.f);
-            }
-            if (moba && mobaNum > 0 && mobaNum < MOBA_MAX_SKILL_NUMBER && g_MobaHasSkill[mobaNum])
-            {
-                // Rank 0 = inactive until a point is put in it: the icon is darkened.
-                if (g_MobaSkillLevel[mobaNum] == 0)
-                {
-                    glColor4f(0.f, 0.f, 0.f, 0.68f);
-                    RenderColor(sx + 2.f, y + 2.f, width - 4.f, height - 4.f);
-                    glColor3f(1.f, 1.f, 1.f);
-                    EndRenderColor();
-                }
-
-                glColor3f(1.f, 0.85f, 0.2f);
-                SEASON3B::RenderNumber(sx + 3.f, y + height - 13.f, (int)g_MobaSkillLevel[mobaNum]);
-                glColor3f(1.f, 1.f, 1.f);
-
-                if (MobaPointsFor(mobaNum) > 0 && g_MobaSkillLevel[mobaNum] < 5 && m_MobaBarPlusBoxCount < 10)
-                {
-                    const float bx = sx + width - 13.f;
-                    const float by = y - 1.f;
-                    glColor4f(0.f, 0.f, 0.f, 0.75f);
-                    RenderColor(bx - 1.f, by - 1.f, 14.f, 14.f);
-                    glColor3f(0.16f, 0.62f, 0.16f);
-                    RenderColor(bx, by, 12.f, 12.f);
-                    glColor3f(1.f, 1.f, 1.f);
-                    RenderColor(bx + 2.f, by + 5.f, 8.f, 2.f);
-                    RenderColor(bx + 5.f, by + 2.f, 2.f, 8.f);
-                    EndRenderColor();
-                    m_MobaBarPlusBox[m_MobaBarPlusBoxCount++] = { mobaNum, bx, by, 12.f, 12.f };
-                }
-            }
-        }
-
-        if (moba)
-        {
-            // Slot 10: ward, slot 11: sweeper (click or their keys): an icon and the charges left of each (no cooldown; refilled in the base).
-            SEASON3B::RenderImage(IMAGE_SKILLBOX, baseX + 32.f * 9.f, y, width, height);
-            SEASON3B::RenderImage(IMAGE_SKILLBOX, baseX + 32.f * 10.f, y, width, height);
-            UI::Moba::VisionSlots::Render(baseX, y, width, height);
-        }
-
-        if (!moba)
-        {
-            x = 392; y = 437; width = 20; height = 28;
-            RenderSkillIcon(Hero->CurrentSkill, x, y, width, height);
+            const float bx = x + width - 13.f;
+            const float by = y - 1.f;
+            glColor4f(0.f, 0.f, 0.f, 0.75f);
+            RenderColor(bx - 1.f, by - 1.f, 14.f, 14.f);
+            glColor3f(0.16f, 0.62f, 0.16f);
+            RenderColor(bx, by, 12.f, 12.f);
+            glColor3f(1.f, 1.f, 1.f);
+            RenderColor(bx + 2.f, by + 5.f, 8.f, 2.f);
+            RenderColor(bx + 5.f, by + 2.f, 2.f, 8.f);
+            EndRenderColor();
+            m_MobaBarPlusBox[m_MobaBarPlusBoxCount++] = { mobaNum, bx, by, 12.f, 12.f };
         }
     }
+}
+
+void SEASON3B::CNewUISkillList::RenderMobaSlot(int slot)
+{
+    const UI::Moba::BarSlots::Rect r = UI::Moba::BarSlots::SlotRect(slot);
+    SEASON3B::RenderImage(IMAGE_SKILLBOX, r.x, r.y, r.width, r.height);
+
+    switch (BarActionAt(slot).kind)
+    {
+    case UI::Moba::BarSlots::Kind::Skill:
+        if (const int skillIndex = BarSkillIndexAt(slot); skillIndex != -1)
+            RenderBarSkill(skillIndex, r.x, r.y, r.width, r.height);
+        break;
+    case UI::Moba::BarSlots::Kind::Ward:
+    case UI::Moba::BarSlots::Kind::Sweeper:
+        UI::Moba::BarSlots::RenderIcon(slot);
+        break;
+    default:
+        if (UI::Moba::BarSlots::IsAutoDrinking(slot))
+            SEASON3B::RenderImage(IMAGE_SKILLBOX_USE, r.x, r.y, r.width, r.height);
+        break;
+    }
+}
+
+// MOBA: the 17 slots of the action bar (keys 1-9 and Q W E R D F Y T). The vanilla HUD frame only decorates 5 slots, so each one gets its own drawn
+// frame; the strip that held the old potion count and the right-side command buttons is cleared first.
+void SEASON3B::CNewUISkillList::RenderMobaBar()
+{
+    constexpr float CLEARED_X = 222.f + 32.f * 5.f - 2.f;
+    constexpr float CLEARED_Y = 428.f;
+    constexpr float CLEARED_WIDTH = 300.f;
+    constexpr float CLEARED_HEIGHT = 44.f;
+
+    glColor4f(0.f, 0.f, 0.f, 1.f);
+    RenderColor(CLEARED_X, CLEARED_Y, CLEARED_WIDTH, CLEARED_HEIGHT);
+    glColor3f(1.f, 1.f, 1.f);
+    EndRenderColor();
+
+    UI::Moba::BarSlots::RenderSideBackground();
+    for (int slot = 0; slot < UI::Moba::BarSlots::SLOT_COUNT; ++slot)
+    {
+        RenderMobaSlot(slot);
+    }
+    UI::Moba::BarSlots::RenderKeys();
+}
+
+void SEASON3B::CNewUISkillList::RenderCurrentSkillAndHotSkillList()
+{
+    BYTE bySkillNumber = CharacterAttribute->SkillNumber;
+
+    m_MobaBarPlusBoxCount = 0;
+
+    if (bySkillNumber <= 0)
+    {
+        return;
+    }
+
+    if (g_MobaLevel > 0)
+    {
+        RenderMobaBar();
+        return;
+    }
+
+    const int iStartSkillIndex = m_bHotKeySkillListUp ? 6 : 1;
+    const float y = 431.f;
+    const float width = 32.f;
+    const float height = 38.f;
+    const float baseX = 222.f;
+
+    for (int i = 0; i < 5; ++i)
+    {
+        int iIndex = iStartSkillIndex + i;
+        if (iIndex == 10)
+        {
+            iIndex = 0;
+        }
+
+        if (m_iHotKeySkillType[iIndex] != -1)
+        {
+            RenderBarSkill(m_iHotKeySkillType[iIndex], baseX + 32.f * i, y, width, height);
+        }
+    }
+
+    RenderSkillIcon(Hero->CurrentSkill, 392.f, 437.f, 20.f, 28.f);
 }
 
 bool SEASON3B::CNewUISkillList::Render()

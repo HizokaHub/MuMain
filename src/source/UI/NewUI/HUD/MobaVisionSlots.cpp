@@ -12,9 +12,6 @@ namespace UI::Moba::VisionSlots
 
 namespace
 {
-    constexpr int WARD_SLOT = 9;                 // the boxes after the nine skill slots
-    constexpr int SWEEPER_SLOT = 10;
-    constexpr float SLOT_STEP = 32.f;
     constexpr float ICON_WIDTH = 24.f;
     constexpr float ICON_RAISE = 0.f;            // centred in the box: the ring no longer touches the top edge of the frame
     constexpr float COUNT_RIGHT_INSET = 5.f;     // the count sits in the lower right corner, like the rank number of the skills
@@ -41,11 +38,16 @@ namespace
     }
 }
 
-void Render(float baseX, float y, float width, float height)
+void RenderWard(float x, float y, float width, float height)
 {
-    // The ward is the eye of the "need vision" ping; the sweeper is the crossed-out eye of the "enemy vision" ping.
-    DrawSlot(baseX + SLOT_STEP * WARD_SLOT, y, width, height, World::Moba::Ping::KIND_NEED_VISION - 1, g_MobaWardCharges);
-    DrawSlot(baseX + SLOT_STEP * SWEEPER_SLOT, y, width, height, World::Moba::Ping::KIND_ENEMY_VISION - 1, g_MobaSweepCharges);
+    // The ward is the eye of the "need vision" ping.
+    DrawSlot(x, y, width, height, World::Moba::Ping::KIND_NEED_VISION - 1, g_MobaWardCharges);
+}
+
+void RenderSweeper(float x, float y, float width, float height)
+{
+    // The sweeper is the crossed-out eye of the "enemy vision" ping.
+    DrawSlot(x, y, width, height, World::Moba::Ping::KIND_ENEMY_VISION - 1, g_MobaSweepCharges);
 }
 
 }

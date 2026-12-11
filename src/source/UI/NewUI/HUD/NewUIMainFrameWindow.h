@@ -11,6 +11,7 @@
 #include "Render/Textures/ZzzTexture.h"
 #include "UI/NewUI/NewUI3DRenderMng.h"
 #include "UI/NewUI/Widgets/NewUIButton.h"
+#include "UI/NewUI/HUD/MobaBarSlots.h"
 
 namespace SEASON3B
 {
@@ -144,6 +145,19 @@ namespace SEASON3B
         bool IsArrayUp(BYTE bySkill);
         bool IsArrayIn(BYTE bySkill);
         void UseHotKey(int iHotKey);
+        void UseSkillIndex(int iSkillIndex);
+
+        // Custom MOBA game mode: the 17 slots of the action bar (see MobaBarSlots.h).
+        UI::Moba::BarSlots::Action BarActionAt(int slot) const;
+        int BarSkillIndexAt(int slot) const;
+        void SetBarAction(int slot, const UI::Moba::BarSlots::Action& action);
+        void SwapBarSlots(int slotA, int slotB);
+        bool PlaceOnBar(int slot, const UI::Moba::BarSlots::Action& action);
+        void UseBarSlot(int slot);
+        bool DropPickedItemOnBar(int slot);
+        void RenderMobaBar();
+        void RenderMobaSlot(int slot);
+        void RenderBarSkill(int iSkillIndex, float x, float y, float width, float height);
 
         void RenderSkillIcon(int iIndex, float x, float y, float width, float height);
         void RenderSkillDelay(int iIndex, float x, float y, float width, float height);
@@ -174,10 +188,10 @@ namespace SEASON3B
         struct MobaPlusBox { int skillNumber; float x, y, w, h; };
         MobaPlusBox m_MobaPlusBox[32];      // in the skill window
         int m_MobaPlusBoxCount = 0;
-        MobaPlusBox m_MobaBarPlusBox[10];   // on the bottom action bar
+        MobaPlusBox m_MobaBarPlusBox[UI::Moba::BarSlots::SLOT_COUNT];   // on the bottom action bar
         int m_MobaBarPlusBoxCount = 0;
 
-        // Custom MOBA game mode: index of the bar slot (0..8) a drag started from,
+        // Custom MOBA game mode: index of the bar slot (0..16) a drag started from,
         // -1 when no drag is in progress. Drag slot->slot swaps; drag from the skill
         // window drops onto a slot.
         int m_iMobaBarDragFrom = -1;

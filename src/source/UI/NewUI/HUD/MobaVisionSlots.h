@@ -2,7 +2,8 @@
 
 namespace UI::Moba::VisionSlots
 {
-    // Draws the icons and the charges left (refilled in the base) over the ward and sweeper boxes of the MOBA bar (slots 10 and 11); the caller draws the boxes.
-    // <baseX> is the left edge of the bar, <y> the top of its boxes, in the 640x480 reference screen.
-    void Render(float baseX, float y, float width, float height);
+    // Draw the icon and the charges left (refilled in the green zone of the base) of the ward and of the sweeper over a slot of the MOBA bar; the caller draws the box.
+    // (<x>, <y>) is the top left corner of the box and <width> x <height> its size, in the 640x480 reference screen.
+    void RenderWard(float x, float y, float width, float height);
+    void RenderSweeper(float x, float y, float width, float height);
 }

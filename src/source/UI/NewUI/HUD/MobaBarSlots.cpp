@@ -1,0 +1,609 @@
+#include "stdafx.h"
+#include "UI/NewUI/HUD/MobaBarSlots.h"
+
+#include <string>
+
+#include "UI/NewUI/NewUISystem.h"            // g_pSystemLogBox
+#include "UI/NewUI/NewUICommon.h"            // IsPress, CheckMouseIn, RenderNumber
+#include "UI/NewUI/HUD/MobaVisionSlots.h"
+#include "UI/NewUI/Inventory/NewUIInventoryCtrl.h"
+#include "UI/NewUI/Inventory/NewUIMyInventory.h"   // g_pMyInventory, CanRegisterItemHotKey
+#include "UI/Legacy/UIControls.h"            // g_pRenderText
+#include "App/Platform/Windows/Winmain.h"    // g_hFontBold
+#include "Engine/Object/ZzzInfomation.h"
+#include "Engine/Object/ZzzObject.h"
+#include "Engine/Object/ZzzCharacter.h"
+#include "Engine/Object/ZzzInterface.h"
+#include "Engine/Object/ZzzInventory.h"      // SendRequestUse, RenderItem3D
+#include "Render/Textures/ZzzOpenglUtil.h"   // RenderColor, EndRenderColor
+#include "Character/CharacterManager.h"
+#include "Network/Server/WSclient.h"         // g_MobaLevel, SendMobaVisionAction
+
+namespace UI::Moba::BarSlots
+{
+
+namespace
+{
+    // --- Layout (640x480 reference screen) ---
+    constexpr float NUMBERED_X0 = 222.f;
+    constexpr float NUMBERED_STEP = 32.f;
+    constexpr float SIDE_X0 = 4.f;
+    constexpr float SIDE_STEP = 34.f;
+    constexpr float SLOT_WIDTH = 32.f;
+    constexpr float SLOT_HEIGHT = 38.f;
+    constexpr float BOTTOM_ROW_Y = 431.f;
+    constexpr float TOP_ROW_Y = 389.f;
+    constexpr int SIDE_COLUMNS = 4;
+    constexpr float BACKGROUND_X = 0.f;
+    constexpr float BACKGROUND_Y = 428.f;
+    constexpr float BACKGROUND_WIDTH = 152.f;
+    constexpr float BACKGROUND_HEIGHT = 44.f;
+
+    constexpr int SIDE_KEYS[SIDE_COUNT] = { 'Q', 'W', 'E', 'R', 'D', 'F', 'Y', 'T' };
+    constexpr const wchar_t* LABELS[SLOT_COUNT] =
+    {
+        L"1", L"2", L"3", L"4", L"5", L"6", L"7", L"8", L"9",
+        L"Q", L"W", L"E", L"R", L"D", L"F", L"Y", L"T",
+    };
+
+    // Where the ward, the sweeper and the automatic potion start (the side slots D, Y and T).
+    constexpr int DEFAULT_POTION_SLOT = NUMBERED_COUNT + 4;
+    constexpr int DEFAULT_SWEEPER_SLOT = NUMBERED_COUNT + 6;
+    constexpr int DEFAULT_WARD_SLOT = NUMBERED_COUNT + 7;
+
+    // --- Keys, text and art ---
+    constexpr float KEY_LABEL_INSET_X = 3.f;
+    constexpr float KEY_LABEL_INSET_Y = 2.f;
+    constexpr float AUTO_LABEL_INSET_Y = 14.f;
+    constexpr float COUNT_RIGHT_INSET = 5.f;
+    constexpr float COUNT_BOTTOM_INSET = 12.f;
+    constexpr float ITEM_INSET_X = 6.f;
+    constexpr float ITEM_INSET_Y = 11.f;
+    constexpr float ITEM_SIZE = 20.f;
+    constexpr BYTE KEY_COLOR_R = 255, KEY_COLOR_G = 220, KEY_COLOR_B = 60;
+    constexpr BYTE AUTO_COLOR_R = 120, AUTO_COLOR_G = 255, AUTO_COLOR_B = 140;
+    constexpr BYTE TEXT_ALPHA = 255;
+
+    // --- Automatic drinking ---
+    constexpr DWORD DRINK_INTERVAL_MS = 700;
+    constexpr float NEED_FRACTION = 0.9f;   // drinks only when the bar is under this part of its maximum (a full bar never drinks)
+    constexpr BYTE WARD_ACTION = 0x0D;
+    constexpr BYTE SWEEPER_ACTION = 0x0E;
+
+    // --- Saved layout (one section per champion class in %LOCALAPPDATA%\MuMoba\MobaBar.ini) ---
+    constexpr const wchar_t* INI_FOLDER = L"\\MuMoba";
+    constexpr const wchar_t* INI_FILE = L"\\MuMoba\\MobaBar.ini";
+    constexpr const wchar_t* INI_SAVED_KEY = L"Saved";
+    constexpr int INI_VALUE_LENGTH = 64;
+    constexpr int INI_PATH_LENGTH = MAX_PATH;
+
+    Action s_slots[SLOT_COUNT];
+    bool s_drinking[SLOT_COUNT] = {};
+    DWORD s_lastDrink = 0;
+    int s_loadedClass = -1;
+
+    enum class Category { None, Healing, Mana, Shield, Complex };
+    struct TypeRange { int largest; int smallest; };
+
+    struct Needs
+    {
+        bool life = false;
+        bool mana = false;
+        bool shield = false;
+        bool Any() const { return life || mana || shield; }
+    };
+
+    enum class Outcome { NoNeed, Empty, Drank };
+
+    Category CategoryOf(int type)
+    {
+        if (type >= ITEM_APPLE && type <= ITEM_LARGE_HEALING_POTION) return Category::Healing;
+        if (type >= ITEM_SMALL_MANA_POTION && type <= ITEM_LARGE_MANA_POTION) return Category::Mana;
+        if (type >= ITEM_SMALL_SHIELD_POTION && type <= ITEM_LARGE_SHIELD_POTION) return Category::Shield;
+        if (type >= ITEM_SMALL_COMPLEX_POTION && type <= ITEM_LARGE_COMPLEX_POTION) return Category::Complex;
+        return Category::None;
+    }
+
+    TypeRange RangeOf(Category category)
+    {
+        switch (category)
+        {
+        case Category::Healing: return { ITEM_LARGE_HEALING_POTION, ITEM_APPLE };
+        case Category::Mana: return { ITEM_LARGE_MANA_POTION, ITEM_SMALL_MANA_POTION };
+        case Category::Shield: return { ITEM_LARGE_SHIELD_POTION, ITEM_SMALL_SHIELD_POTION };
+        case Category::Complex: return { ITEM_LARGE_COMPLEX_POTION, ITEM_SMALL_COMPLEX_POTION };
+        default: return { 0, 1 };
+        }
+    }
+
+    // The potions in the order the automatic slot tries them: combined, healing, shield, mana.
+    constexpr Category AUTO_ORDER[] = { Category::Complex, Category::Healing, Category::Shield, Category::Mana };
+
+    bool Wants(Category category, const Needs& needs)
+    {
+        switch (category)
+        {
+        case Category::Healing: return needs.life;
+        case Category::Mana: return needs.mana;
+        case Category::Shield: return needs.shield;
+        case Category::Complex: return needs.Any();
+        default: return false;
+        }
+    }
+
+    bool Below(int current, int maximum)
+    {
+        return maximum > 0 && current > 0 && current < (int)(maximum * NEED_FRACTION);
+    }
+
+    Needs CurrentNeeds()
+    {
+        Needs needs;
+        const bool master = gCharacterManager.IsMasterLevel(Hero->Class) == true;
+        const int lifeMax = master ? (int)Master_Level_Data.wMaxLife : (int)CharacterAttribute->LifeMax;
+        const int manaMax = master ? (int)Master_Level_Data.wMaxMana : (int)CharacterAttribute->ManaMax;
+        const int shieldMax = master ? (int)Master_Level_Data.wMaxShield : (int)CharacterAttribute->ShieldMax;
+        needs.life = Below((int)CharacterAttribute->Life, lifeMax);
+        needs.mana = Below((int)CharacterAttribute->Mana, manaMax);
+        needs.shield = Below((int)CharacterAttribute->Shield, shieldMax);
+        return needs;
+    }
+
+    // The inventory index of the biggest potion of a category, or -1.
+    int FindInBag(Category category)
+    {
+        const TypeRange range = RangeOf(category);
+        for (int type = range.largest; type >= range.smallest; --type)
+        {
+            const int index = g_pMyInventory->FindItemReverseIndex((short)type);
+            if (index != -1)
+                return index;
+        }
+        return -1;
+    }
+
+    // Items that are one per slot of the bag instead of a stack.
+    bool IsSingle(int type)
+    {
+        return type == ITEM_ALE || type == ITEM_TOWN_PORTAL_SCROLL || type == ITEM_POTION + 20;
+    }
+
+    int CountItems(int firstType, int lastType)
+    {
+        SEASON3B::CNewUIInventoryCtrl* bag = g_pMyInventory->GetInventoryCtrl();
+        int count = 0;
+        const int itemCount = (int)bag->GetNumberOfItems();
+        for (int i = 0; i < itemCount; ++i)
+        {
+            const ITEM* item = bag->GetItem(i);
+            if (item == nullptr || item->Type < firstType || item->Type > lastType)
+                continue;
+            count += IsSingle(item->Type) ? 1 : item->Durability;
+        }
+        return count;
+    }
+
+    int CountOfCategory(Category category)
+    {
+        const TypeRange range = RangeOf(category);
+        return CountItems(range.smallest, range.largest);
+    }
+
+    int CountForSlot(const Action& action)
+    {
+        if (action.kind == Kind::AutoPotion)
+        {
+            int total = 0;
+            for (Category category : AUTO_ORDER)
+                total += CountOfCategory(category);
+            return total;
+        }
+
+        const Category category = CategoryOf(action.value);
+        return category == Category::None ? CountItems(action.value, action.value) : CountOfCategory(category);
+    }
+
+    void Say(const wchar_t* text)
+    {
+        g_pSystemLogBox->AddText(text, SEASON3B::TYPE_SYSTEM_MESSAGE);
+    }
+
+    Outcome DrinkCategory(Category category)
+    {
+        const int index = FindInBag(category);
+        if (index == -1)
+            return Outcome::Empty;
+        if (!Wants(category, CurrentNeeds()))
+            return Outcome::NoNeed;
+
+        SendRequestUse(index, 0);
+        return Outcome::Drank;
+    }
+
+    Outcome DrinkAuto()
+    {
+        const Needs needs = CurrentNeeds();
+        bool anyInBag = false;
+        for (Category category : AUTO_ORDER)
+        {
+            const int index = FindInBag(category);
+            if (index == -1)
+                continue;
+
+            anyInBag = true;
+            if (Wants(category, needs))
+            {
+                SendRequestUse(index, 0);
+                return Outcome::Drank;
+            }
+        }
+        return anyInBag ? Outcome::NoNeed : Outcome::Empty;
+    }
+
+    Outcome Drink(const Action& action)
+    {
+        if (action.kind == Kind::AutoPotion)
+            return DrinkAuto();
+        return DrinkCategory(CategoryOf(action.value));
+    }
+
+    bool IsDrinkable(const Action& action)
+    {
+        if (action.kind == Kind::AutoPotion)
+            return true;
+        return action.kind == Kind::Item && CategoryOf(action.value) != Category::None;
+    }
+
+    void UseOnce(const Action& action)
+    {
+        const int index = g_pMyInventory->FindItemReverseIndex((short)action.value);
+        if (index == -1)
+        {
+            Say(L"No te quedan de ese item.");
+            return;
+        }
+        SendRequestUse(index, 0);
+    }
+
+    void ToggleDrinking(int slot)
+    {
+        if (s_drinking[slot])
+        {
+            s_drinking[slot] = false;
+            Say(L"Poteo automatico apagado.");
+            return;
+        }
+        if (CountForSlot(s_slots[slot]) <= 0)
+        {
+            Say(L"No te quedan pociones de ese tipo.");
+            return;
+        }
+        s_drinking[slot] = true;
+        s_lastDrink = 0;   // the first drink is at once
+        Say(L"Poteo automatico encendido: bebe solo si hace falta. Pulsa de nuevo para apagarlo.");
+    }
+
+    // --- Saved layout ---
+    std::wstring IniPath()
+    {
+        wchar_t base[INI_PATH_LENGTH] = {};
+        if (GetEnvironmentVariableW(L"LOCALAPPDATA", base, INI_PATH_LENGTH) == 0)
+            return std::wstring();
+        return std::wstring(base) + INI_FILE;
+    }
+
+    std::wstring SectionName(int heroClass)
+    {
+        return L"Class" + std::to_wstring(heroClass);
+    }
+
+    void ApplyDefaults()
+    {
+        for (int i = 0; i < SLOT_COUNT; ++i)
+        {
+            s_slots[i] = Action();
+            s_drinking[i] = false;
+        }
+        s_slots[DEFAULT_POTION_SLOT] = { Kind::AutoPotion, 0, 0 };
+        s_slots[DEFAULT_SWEEPER_SLOT] = { Kind::Sweeper, 0, 0 };
+        s_slots[DEFAULT_WARD_SLOT] = { Kind::Ward, 0, 0 };
+    }
+
+    bool ParseAction(const wchar_t* text, Action& action)
+    {
+        int kind = 0, value = 0, level = 0;
+        if (swscanf(text, L"%d,%d,%d", &kind, &value, &level) != 3)
+            return false;
+        if (kind < (int)Kind::None || kind > (int)Kind::Sweeper)
+            return false;
+        action = { (Kind)kind, value, level };
+        return true;
+    }
+
+    void LoadLayout(int heroClass)
+    {
+        ApplyDefaults();
+
+        const std::wstring path = IniPath();
+        if (path.empty())
+            return;
+        const std::wstring section = SectionName(heroClass);
+        if (GetPrivateProfileIntW(section.c_str(), INI_SAVED_KEY, 0, path.c_str()) == 0)
+            return;
+
+        for (int i = 0; i < SLOT_COUNT; ++i)
+        {
+            wchar_t text[INI_VALUE_LENGTH] = {};
+            const std::wstring key = L"S" + std::to_wstring(i);
+            GetPrivateProfileStringW(section.c_str(), key.c_str(), L"", text, INI_VALUE_LENGTH, path.c_str());
+            Action action;
+            s_slots[i] = ParseAction(text, action) ? action : Action();
+        }
+    }
+
+    void SaveLayout()
+    {
+        const std::wstring path = IniPath();
+        if (path.empty() || Hero == nullptr)
+            return;
+
+        std::wstring folder = path.substr(0, path.size() - wcslen(INI_FILE)) + INI_FOLDER;
+        CreateDirectoryW(folder.c_str(), nullptr);
+
+        const std::wstring section = SectionName((int)Hero->Class);
+        WritePrivateProfileStringW(section.c_str(), INI_SAVED_KEY, L"1", path.c_str());
+        for (int i = 0; i < SLOT_COUNT; ++i)
+        {
+            const std::wstring key = L"S" + std::to_wstring(i);
+            const std::wstring value = std::to_wstring((int)s_slots[i].kind) + L"," + std::to_wstring(s_slots[i].value)
+                + L"," + std::to_wstring(s_slots[i].level);
+            WritePrivateProfileStringW(section.c_str(), key.c_str(), value.c_str(), path.c_str());
+        }
+    }
+
+    void DrinkByItself()
+    {
+        const DWORD now = timeGetTime();
+        if (now - s_lastDrink < DRINK_INTERVAL_MS)
+            return;
+
+        for (int slot = 0; slot < SLOT_COUNT; ++slot)
+        {
+            if (!s_drinking[slot])
+                continue;
+
+            const Outcome outcome = Drink(s_slots[slot]);
+            if (outcome == Outcome::Drank)
+            {
+                s_lastDrink = now;
+                return;
+            }
+            if (outcome == Outcome::Empty)
+            {
+                s_drinking[slot] = false;
+                Say(L"Poteo automatico apagado: ya no quedan pociones.");
+            }
+        }
+    }
+
+    // The type to draw in 3D for a slot with a potion, or -1 when nothing should be drawn.
+    int TypeToDraw(const Action& action)
+    {
+        if (action.kind == Kind::AutoPotion)
+        {
+            for (Category category : AUTO_ORDER)
+            {
+                const int index = FindInBag(category);
+                if (index != -1)
+                    return g_pMyInventory->FindItem(index)->Type;
+            }
+            return -1;
+        }
+
+        const Category category = CategoryOf(action.value);
+        if (category == Category::None)
+            return action.value;
+        const int index = FindInBag(category);
+        return index != -1 ? g_pMyInventory->FindItem(index)->Type : action.value;
+    }
+}
+
+Rect SlotRect(int slot)
+{
+    if (!IsSide(slot))
+        return { NUMBERED_X0 + NUMBERED_STEP * slot, BOTTOM_ROW_Y, SLOT_WIDTH, SLOT_HEIGHT };
+
+    const int side = slot - NUMBERED_COUNT;
+    const int column = side % SIDE_COLUMNS;
+    const int row = side / SIDE_COLUMNS;
+    return { SIDE_X0 + SIDE_STEP * column, row == 0 ? BOTTOM_ROW_Y : TOP_ROW_Y, SLOT_WIDTH, SLOT_HEIGHT };
+}
+
+int SlotAt()
+{
+    for (int slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        const Rect r = SlotRect(slot);
+        if (SEASON3B::CheckMouseIn(r.x, r.y, r.width, r.height))
+            return slot;
+    }
+    return NO_SLOT;
+}
+
+const wchar_t* KeyLabel(int slot)
+{
+    return (slot >= 0 && slot < SLOT_COUNT) ? LABELS[slot] : L"";
+}
+
+int KeyOf(int slot)
+{
+    if (slot < 0 || slot >= SLOT_COUNT)
+        return 0;
+    return IsSide(slot) ? SIDE_KEYS[slot - NUMBERED_COUNT] : '1' + slot;
+}
+
+int SideSlotPressed()
+{
+    if (SEASON3B::IsRepeat(VK_CONTROL) || SEASON3B::IsRepeat(VK_SHIFT) || SEASON3B::IsRepeat(VK_MENU))
+        return NO_SLOT;
+
+    for (int side = 0; side < SIDE_COUNT; ++side)
+    {
+        if (SEASON3B::IsPress(SIDE_KEYS[side]))
+            return NUMBERED_COUNT + side;
+    }
+    return NO_SLOT;
+}
+
+const Action& Stored(int slot)
+{
+    static const Action none;
+    return (slot >= 0 && slot < SLOT_COUNT) ? s_slots[slot] : none;
+}
+
+void SetStored(int slot, const Action& action)
+{
+    if (slot < 0 || slot >= SLOT_COUNT || s_slots[slot] == action)
+        return;
+
+    s_slots[slot] = action;
+    s_drinking[slot] = false;
+    SaveLayout();
+}
+
+bool CanHoldItem(int itemType)
+{
+    return SEASON3B::CNewUIMyInventory::CanRegisterItemHotKey(itemType);
+}
+
+void Use(int slot)
+{
+    if (slot < 0 || slot >= SLOT_COUNT)
+        return;
+
+    const Action& action = s_slots[slot];
+    switch (action.kind)
+    {
+    case Kind::Ward:
+        SendMobaVisionAction(WARD_ACTION);
+        break;
+    case Kind::Sweeper:
+        SendMobaVisionAction(SWEEPER_ACTION);
+        break;
+    case Kind::AutoPotion:
+    case Kind::Item:
+        if (IsDrinkable(action))
+            ToggleDrinking(slot);
+        else
+            UseOnce(action);
+        break;
+    default:
+        break;
+    }
+}
+
+bool IsAutoDrinking(int slot)
+{
+    return slot >= 0 && slot < SLOT_COUNT && s_drinking[slot];
+}
+
+void Update()
+{
+    if (g_MobaLevel <= 0 || Hero == nullptr || CharacterAttribute == nullptr)
+        return;
+
+    const int heroClass = (int)Hero->Class;
+    if (heroClass != s_loadedClass)
+    {
+        LoadLayout(heroClass);
+        s_loadedClass = heroClass;
+    }
+
+    DrinkByItself();
+}
+
+void RenderIcon(int slot)
+{
+    const Rect r = SlotRect(slot);
+    switch (Stored(slot).kind)
+    {
+    case Kind::Ward:
+        UI::Moba::VisionSlots::RenderWard(r.x, r.y, r.width, r.height);
+        break;
+    case Kind::Sweeper:
+        UI::Moba::VisionSlots::RenderSweeper(r.x, r.y, r.width, r.height);
+        break;
+    default:
+        break;
+    }
+}
+
+void RenderKeys()
+{
+    g_pRenderText->SetFont(g_hFontBold);
+    g_pRenderText->SetBgColor(0, 0, 0, 0);
+    g_pRenderText->SetTextColor(KEY_COLOR_R, KEY_COLOR_G, KEY_COLOR_B, TEXT_ALPHA);
+    for (int slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        const Rect r = SlotRect(slot);
+        g_pRenderText->RenderText((int)(r.x + KEY_LABEL_INSET_X), (int)(r.y + KEY_LABEL_INSET_Y), LABELS[slot], 0, 0, RT3_SORT_LEFT);
+    }
+    g_pRenderText->SetTextColor(255, 255, 255, TEXT_ALPHA);
+}
+
+void Render3D()
+{
+    for (int slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        const Action& action = s_slots[slot];
+        if (action.kind != Kind::Item && action.kind != Kind::AutoPotion)
+            continue;
+
+        const int type = TypeToDraw(action);
+        if (type < 0)
+            continue;
+
+        const Rect r = SlotRect(slot);
+        RenderItem3D(r.x + ITEM_INSET_X, r.y + ITEM_INSET_Y, ITEM_SIZE, ITEM_SIZE, type, action.level, 0, 0);
+    }
+}
+
+void RenderCounts()
+{
+    glColor4f(1.f, 1.f, 1.f, 1.f);
+    for (int slot = 0; slot < SLOT_COUNT; ++slot)
+    {
+        const Action& action = s_slots[slot];
+        if (action.kind != Kind::Item && action.kind != Kind::AutoPotion)
+            continue;
+
+        const Rect r = SlotRect(slot);
+        const int count = CountForSlot(action);
+        if (count > 0)
+            glColor3f(1.f, 1.f, 1.f);
+        else
+            glColor3f(1.f, 0.35f, 0.3f);
+        SEASON3B::RenderNumber(r.x + r.width - COUNT_RIGHT_INSET, r.y + r.height - COUNT_BOTTOM_INSET, count);
+        glColor3f(1.f, 1.f, 1.f);
+
+        if (action.kind != Kind::AutoPotion && !s_drinking[slot])
+            continue;
+
+        g_pRenderText->SetFont(g_hFontBold);
+        g_pRenderText->SetBgColor(0, 0, 0, 0);
+        g_pRenderText->SetTextColor(AUTO_COLOR_R, AUTO_COLOR_G, AUTO_COLOR_B, TEXT_ALPHA);
+        g_pRenderText->RenderText((int)(r.x + KEY_LABEL_INSET_X), (int)(r.y + r.height - AUTO_LABEL_INSET_Y),
+            s_drinking[slot] ? L"ON" : L"auto", 0, 0, RT3_SORT_LEFT);
+        g_pRenderText->SetTextColor(255, 255, 255, TEXT_ALPHA);
+    }
+}
+
+void RenderSideBackground()
+{
+    glColor4f(0.f, 0.f, 0.f, 1.f);
+    RenderColor(BACKGROUND_X, BACKGROUND_Y, BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
+    glColor3f(1.f, 1.f, 1.f);
+    EndRenderColor();
+}
+
+}

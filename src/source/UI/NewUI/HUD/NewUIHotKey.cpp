@@ -175,7 +175,7 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
 
     if (CanUpdateKeyEventRelatedMyInventory() == true)
     {
-        if (SEASON3B::IsPress('I') || SEASON3B::IsPress('V'))
+        if ((SEASON3B::IsPress('I') && g_MobaLevel <= 0) || SEASON3B::IsPress('V'))
         {
             if (g_pNPCShop->IsSellingItem() == false)
             {
@@ -216,7 +216,7 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (SEASON3B::IsPress('I') || SEASON3B::IsPress('V'))
+    else if ((SEASON3B::IsPress('I') && g_MobaLevel <= 0) || SEASON3B::IsPress('V'))
     {
         if (g_pNPCShop->IsSellingItem() == false)
         {
@@ -231,7 +231,7 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (SEASON3B::IsPress('T'))
+    else if (SEASON3B::IsPress('T') && g_MobaLevel <= 0)   // in a MOBA match T is a slot of the action bar and the quests are on U
     {
         g_pNewUISystem->Toggle(SEASON3B::INTERFACE_MYQUEST);
         PlayBuffer(SOUND_CLICK01);
@@ -263,11 +263,11 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
     }
     else if (SEASON3B::IsPress('U'))
     {
-        g_pNewUISystem->Toggle(SEASON3B::INTERFACE_WINDOW_MENU);
+        g_pNewUISystem->Toggle(g_MobaLevel > 0 ? SEASON3B::INTERFACE_MYQUEST : SEASON3B::INTERFACE_WINDOW_MENU);
         PlayBuffer(SOUND_CLICK01);
         return false;
     }
-    else if (gMapManager.InChaosCastle() == false && SEASON3B::IsPress('D'))
+    else if (g_MobaLevel <= 0 && gMapManager.InChaosCastle() == false && SEASON3B::IsPress('D'))   // in a MOBA match D is a slot of the action bar
     {
         if (::IsStrifeMap(gMapManager.WorldActive))
         {
@@ -373,16 +373,6 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
         return false;
     }
 #endif // PBG_ADD_INGAMESHOP_UI_MAINFRAME
-    else if (SEASON3B::IsPress('0') && g_MobaLevel > 0 && !g_pChatInputBox->HaveFocus())
-    {
-        SendMobaVisionAction(0x0D); // ward (HUD slot 10)
-        return false;
-    }
-    else if (SEASON3B::IsPress(VK_OEM_MINUS) && g_MobaLevel > 0 && !g_pChatInputBox->HaveFocus())
-    {
-        SendMobaVisionAction(0x0E); // sweeper (HUD slot 11)
-        return false;
-    }
     else if (SEASON3B::IsPress('B') && g_MobaLevel > 0 && !g_pChatInputBox->HaveFocus())
     {
         // In a MOBA match B is the recall (channelled teleport to base), not the Gens ranking. While controlling a teammate it is his recall.
