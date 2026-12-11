@@ -7117,8 +7117,16 @@ void RenderItemName(int i, OBJECT* o, ITEM* ip, bool Sort)
     g_pRenderText->SetBgColor(0, 0, 0, 255);
 }
 
+extern int g_MobaLevel;
+
 int GetScreenWidth()
 {
+    // In the MOBA the world is drawn over the whole screen and the windows open on top of it (the view does not narrow nor move when one opens).
+    if (g_MobaLevel > 0)
+    {
+        return REFERENCE_WIDTH;
+    }
+
     int iWidth = 0;
 
     // TODO: Refactor this. Wouldn't it be easier to just count how many windows are open? ;)

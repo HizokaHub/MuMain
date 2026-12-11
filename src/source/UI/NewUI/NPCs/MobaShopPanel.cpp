@@ -35,14 +35,14 @@ namespace
     constexpr int PANEL_X = 4;
     constexpr int PANEL_Y = 4;
     constexpr int PANEL_W = 444;
-    constexpr int PANEL_H = 420;
+    constexpr int PANEL_H = 380;   // ends at y = 384: the numbered row of the action bar starts at 389
     constexpr int PAD = 6;
     constexpr int HEADER_H = 28;
     constexpr int TAB_H = 28;
     constexpr int TAB_GAP = 3;
     constexpr int CONTENT_Y = PANEL_Y + HEADER_H + 4 + TAB_H + 6;
     constexpr int CONTENT_BOTTOM = PANEL_Y + PANEL_H - 20;
-    constexpr int STRIP_H = 82;
+    constexpr int STRIP_H = 76;
     constexpr int STRIP_Y = CONTENT_BOTTOM - STRIP_H;
     constexpr int CLOSE_SIZE = 18;
 
@@ -53,8 +53,8 @@ namespace
 
     // The recommended build (left column).
     constexpr int STEP_TITLE_H = 18;
-    constexpr int STEP_ROW_H = 38;
-    constexpr int STEP_ICON = 30;
+    constexpr int STEP_ROW_H = 32;
+    constexpr int STEP_ICON = 24;
     constexpr int STEP_NAME_CHARS = 11;
 
     // The grid of the pages which are not sets.
@@ -1156,12 +1156,12 @@ namespace
             else
                 swprintf(line, std::size(line), L"%ls  %u", isNext ? L"Siguiente" : L"Luego", steps[i].Price);
             const bool affordable = gold >= steps[i].Price;
-            const BYTE r = owned ? 100 : (isNext ? 255 : 170);
-            const BYTE g = owned ? 220 : (isNext ? 214 : 175);
-            const BYTE b = owned ? 120 : (isNext ? 80 : 190);
+            // The row is two lines tall: what is still out of reach shows its price in red instead of a third line.
+            const bool unaffordable = !owned && !affordable;
+            const BYTE r = owned ? 100 : (unaffordable ? 255 : (isNext ? 255 : 170));
+            const BYTE g = owned ? 220 : (unaffordable ? 110 : (isNext ? 214 : 175));
+            const BYTE b = owned ? 120 : (unaffordable ? 110 : (isNext ? 80 : 190));
             Draw::PutTextLeft(body, row.x + STEP_ICON + 6, row.y + 14, row.w - STEP_ICON - 8, line, r, g, b);
-            if (!owned && !affordable)
-                Draw::PutTextLeft(body, row.x + STEP_ICON + 6, row.y + 25, row.w - STEP_ICON - 8, L"te falta oro", 255, 110, 110);
         }
     }
 

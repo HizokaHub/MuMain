@@ -682,7 +682,7 @@ namespace
 {
     // --- Life and shield bars: one metal frame (the art of the slots, cut in nine pieces) with the two bars inside and a metal strip between them ---
     constexpr float FRAME_X = 312.f;              // right after the nine slots of each row
-    constexpr float FRAME_WIDTH = 160.f;
+    constexpr float FRAME_WIDTH = 136.f;
     constexpr float FRAME_HEIGHT = 38.f;
     constexpr float FRAME_INSET = 4.f;            // the metal border of the frame
     constexpr float BAR_HEIGHT = 13.f;
