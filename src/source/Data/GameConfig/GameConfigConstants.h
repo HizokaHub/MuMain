@@ -70,7 +70,7 @@ namespace CfgDefaults
     inline constexpr int  CfgDefaultWindowHeight = 768;
     inline constexpr bool CfgDefaultWindowed     = true;
 
-    inline constexpr int  CfgDefaultMinimapScale   = 50;   // 1..100 (50 = 256 px at 1365 wide)
+    inline constexpr int  CfgDefaultMinimapScale   = 70;   // 1..130 (70 = 156 ref px: it fills the corner beside the action bar)
     inline constexpr int  CfgDefaultMinimapOpacity = 100;  // 20..100 %
     inline constexpr int  CfgDefaultMinimapMarkers = 100;  // 50..200 %
     inline constexpr int  CfgDefaultMinimapCorner  = 0;    // 0 = bottom-right, 1 = bottom-left, 2 = top-right

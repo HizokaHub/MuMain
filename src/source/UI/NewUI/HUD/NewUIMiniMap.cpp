@@ -404,7 +404,7 @@ namespace
         l.markers = cfg.GetMinimapMarkers() / 100.f * std::clamp(l.size / 60.f, 0.f, 1.f);
 
         const float MARGIN = 0.f;     // flush with the screen edge
-        const float HUD_BAR = 50.f;   // HUD bar height (its top edge is at y = 430 ref px)
+        const float HUD_BAR = (g_MobaLevel > 0) ? 8.f : 50.f;   // HUD bar height (its top edge is at y = 430 ref px); in a MOBA match only the experience bar is below
         const float TOP_MARGIN = 8.f;
         const int corner = cfg.GetMinimapCorner();
         l.cx = (corner == 1) ? (MARGIN + l.size / 2.f) : (REFERENCE_WIDTH - l.size / 2.f - MARGIN);

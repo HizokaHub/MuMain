@@ -531,6 +531,11 @@ bool SEASON3B::CNewUIMainFrameWindow::IsVisible() const
 
 void SEASON3B::CNewUIMainFrameWindow::RenderFrame()
 {
+    if (g_MobaLevel > 0)
+    {
+        return;   // in a MOBA match the vanilla bar art is not drawn: the game shows through and the slots bring their own frames
+    }
+
     float width, height;
     float x, y;
 
@@ -2872,17 +2877,6 @@ void SEASON3B::CNewUISkillList::RenderMobaSlot(int slot)
 // frame; the strip that held the old potion count and the right-side command buttons is cleared first.
 void SEASON3B::CNewUISkillList::RenderMobaBar()
 {
-    constexpr float CLEARED_X = 222.f + 32.f * 5.f - 2.f;
-    constexpr float CLEARED_Y = 428.f;
-    constexpr float CLEARED_WIDTH = 300.f;
-    constexpr float CLEARED_HEIGHT = 44.f;
-
-    glColor4f(0.f, 0.f, 0.f, 1.f);
-    RenderColor(CLEARED_X, CLEARED_Y, CLEARED_WIDTH, CLEARED_HEIGHT);
-    glColor3f(1.f, 1.f, 1.f);
-    EndRenderColor();
-
-    UI::Moba::BarSlots::RenderSideBackground();
     UI::Moba::BarSlots::RenderVitalBars();
     UI::Moba::BarSlots::RenderResourceBars();
     for (int slot = 0; slot < UI::Moba::BarSlots::SLOT_COUNT; ++slot)

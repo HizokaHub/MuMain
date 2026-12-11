@@ -87,6 +87,4 @@ namespace UI::Moba::BarSlots
     int ChatShift();
     void UpdateChatPosition();
 
-    // Draws the empty frame behind the side slots (covers the old Q W E R art of the main frame).
-    void RenderSideBackground();
 }
