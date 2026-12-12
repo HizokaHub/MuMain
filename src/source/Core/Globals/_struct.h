@@ -336,6 +336,7 @@ private:
     float skillNextValue;
 };
 
+// Stats, damage and defense are 32 bit: with resets a stat passes 65535. int (not DWORD) keeps the signed arithmetic the WORD fields had.
 typedef struct
 {
     wchar_t Name[MAX_USERNAME_SIZE + 1];
@@ -346,11 +347,11 @@ typedef struct
     WORD Level;
     DWORD Resets;
 
-    WORD Strength;
-    WORD Dexterity;
-    WORD Vitality;
-    WORD Energy;
-    WORD Charisma;
+    int  Strength;
+    int  Dexterity;
+    int  Vitality;
+    int  Energy;
+    int  Charisma;
     DWORD Life;
     DWORD Mana;
     DWORD LifeMax;
@@ -359,15 +360,15 @@ typedef struct
     DWORD ShieldMax;
     DWORD SkillMana;
     DWORD SkillManaMax;
-    WORD AttackRatingPK;
-    WORD SuccessfulBlockingPK;
-    WORD AddStrength;
-    WORD AddDexterity;
-    WORD AddVitality;
-    WORD AddEnergy;
-    WORD AddLifeMax;
-    WORD AddManaMax;
-    WORD AddCharisma;
+    int  AttackRatingPK;
+    int  SuccessfulBlockingPK;
+    int  AddStrength;
+    int  AddDexterity;
+    int  AddVitality;
+    int  AddEnergy;
+    int  AddLifeMax;
+    int  AddManaMax;
+    int  AddCharisma;
     BYTE Ability;
     float AbilityTime[3]; // Number of reference frames
 
@@ -377,22 +378,22 @@ typedef struct
     WORD wMaxMinusPoint;
     WORD AttackSpeed;
     WORD MaxAttackSpeed; // Maximum attack speed which can be reached on the server.
-    WORD AttackRating;
-    WORD AttackDamageMinRight;
-    WORD AttackDamageMaxRight;
-    WORD AttackDamageMinLeft;
-    WORD AttackDamageMaxLeft;
+    int  AttackRating;
+    int  AttackDamageMinRight;
+    int  AttackDamageMaxRight;
+    int  AttackDamageMinLeft;
+    int  AttackDamageMaxLeft;
     WORD MagicSpeed;
-    WORD MagicDamageMin;
-    WORD MagicDamageMax;
-    WORD CurseDamageMin;
-    WORD CurseDamageMax;
-    WORD CriticalDamage;
-    WORD SuccessfulBlocking;
-    WORD Defense;
-    WORD MagicDefense;
+    int  MagicDamageMin;
+    int  MagicDamageMax;
+    int  CurseDamageMin;
+    int  CurseDamageMax;
+    int  CriticalDamage;
+    int  SuccessfulBlocking;
+    int  Defense;
+    int  MagicDefense;
     WORD WalkSpeed;
-    WORD LevelUpPoint;
+    int  LevelUpPoint;
     BYTE SkillNumber;
     BYTE SkillMasterNumber;
 

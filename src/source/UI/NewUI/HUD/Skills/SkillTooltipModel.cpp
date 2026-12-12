@@ -184,11 +184,11 @@ void EmitTopBanners(Model& m, int skillType)
 struct DamageContext
 {
     int heroClass;
-    WORD strength;
-    WORD dexterity;
-    WORD vitality;
-    WORD energy;
-    WORD charisma;
+    int strength;
+    int dexterity;
+    int vitality;
+    int energy;
+    int charisma;
     int magicMin;
     int magicMax;
     int skillMin;

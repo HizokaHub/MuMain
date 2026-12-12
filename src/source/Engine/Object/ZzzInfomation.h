@@ -62,9 +62,9 @@ public:
     //final output
     WORD    FinalAttackDamageRight;
     WORD    FinalAttackDamageLeft;
-    WORD    FinalHitPoint;
-    WORD    FinalAttackRating;
-    WORD    FinalDefenseRating;
+    int     FinalHitPoint;
+    int     FinalAttackRating;
+    int     FinalDefenseRating;
     bool    FinalSuccessAttack;
     bool    FinalSuccessDefense;
     // packet

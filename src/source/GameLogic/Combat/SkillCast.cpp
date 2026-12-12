@@ -570,7 +570,7 @@ void UseSkillElf(CHARACTER* c, OBJECT* o)
     case AT_SKILL_ICE_ARROW:
     case AT_SKILL_ICE_ARROW_STR:
     {
-        WORD Dexterity;
+        int Dexterity;
         const WORD notDexterity = 646;
         Dexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
         if (Dexterity < notDexterity)

@@ -1095,7 +1095,7 @@ void ComputeItemInfo(int iHelpItem)
             g_iItemInfo[Level][_COLUMN_TYPE_PET_ATTACK] = 0;
         }
 
-        WORD Strength, Dexterity, Energy, Vitality, Charisma;
+        int Strength, Dexterity, Energy, Vitality, Charisma;
 
         Strength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
         Dexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
@@ -4913,7 +4913,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     {
         mu_swprintf(TextList[TextNum], I18N::Game::StrengthRequirementD, ip->RequireStrength - si_iNeedStrength);
 
-        WORD Strength;
+        int Strength;
         Strength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
         if (Strength < ip->RequireStrength - si_iNeedStrength)
         {
@@ -4943,7 +4943,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     if (ip->RequireDexterity && bRequireStat)
     {
         mu_swprintf(TextList[TextNum], I18N::Game::AgilityRequirementD, ip->RequireDexterity - si_iNeedDex);
-        WORD Dexterity;
+        int Dexterity;
         Dexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
         if (Dexterity < (ip->RequireDexterity - si_iNeedDex))
         {
@@ -4975,7 +4975,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     {
         mu_swprintf(TextList[TextNum], I18N::Game::StaminaRequirementD, ip->RequireVitality);
 
-        WORD Vitality;
+        int Vitality;
         Vitality = CharacterAttribute->Vitality + CharacterAttribute->AddVitality;
         if (Vitality < ip->RequireVitality)
         {
@@ -4999,7 +4999,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     {
         mu_swprintf(TextList[TextNum], I18N::Game::EnergyRequirementD, ip->RequireEnergy);
 
-        WORD Energy;
+        int Energy;
         Energy = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
 
         if (Energy < ip->RequireEnergy)
@@ -5024,7 +5024,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     {
         mu_swprintf(TextList[TextNum], I18N::Game::CharismaRequirementD, ip->RequireCharisma);
 
-        WORD Charisma;
+        int Charisma;
         Charisma = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
         if (Charisma < ip->RequireCharisma)
         {

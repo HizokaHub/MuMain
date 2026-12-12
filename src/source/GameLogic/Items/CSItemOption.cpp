@@ -474,7 +474,7 @@ int CSItemOption::AggregateOptionValue(int optionNumber) const
     return result;
 }
 
-void CSItemOption::PlusSpecial(std::uint16_t* Value, int Special) const
+void CSItemOption::PlusSpecial(int* Value, int Special) const
 {
     Special -= AT_SET_OPTION_IMPROVE_STRENGTH;
 
@@ -484,7 +484,7 @@ void CSItemOption::PlusSpecial(std::uint16_t* Value, int Special) const
     }
 }
 
-void CSItemOption::PlusSpecialPercent(std::uint16_t* Value, int Special) const
+void CSItemOption::PlusSpecialPercent(int* Value, int Special) const
 {
     Special -= AT_SET_OPTION_IMPROVE_STRENGTH;
 
@@ -494,7 +494,7 @@ void CSItemOption::PlusSpecialPercent(std::uint16_t* Value, int Special) const
     }
 }
 
-void CSItemOption::PlusSpecialLevel(std::uint16_t* Value, std::uint16_t SrcValue, int Special) const
+void CSItemOption::PlusSpecialLevel(int* Value, int SrcValue, int Special) const
 {
     Special -= AT_SET_OPTION_IMPROVE_STRENGTH;
     int optionValue = 0;
@@ -663,7 +663,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
     return TNum;
 }
 
-void CSItemOption::getAllAddState(std::uint16_t* Strength, std::uint16_t* Dexterity, std::uint16_t* Energy, std::uint16_t* Vitality, std::uint16_t* Charisma) const
+void CSItemOption::getAllAddState(int* Strength, int* Dexterity, int* Energy, int* Vitality, int* Charisma) const
 {
     for (int i = EQUIPMENT_WEAPON_RIGHT; i < MAX_EQUIPMENT; ++i)
     {
@@ -698,7 +698,7 @@ void CSItemOption::getAllAddState(std::uint16_t* Strength, std::uint16_t* Dexter
     AddStatsBySetOptions(Strength, Dexterity, Energy, Vitality, Charisma);
 }
 
-void    CSItemOption::AddStatsBySetOptions(std::uint16_t* Strength, std::uint16_t* Dexterity, std::uint16_t* Energy, std::uint16_t* Vitality, std::uint16_t* Charisma) const
+void    CSItemOption::AddStatsBySetOptions(int* Strength, int* Dexterity, int* Energy, int* Vitality, int* Charisma) const
 {
     for (int i = 0; i < m_SetSearchResultCount; i++)
     {
@@ -740,13 +740,13 @@ void    CSItemOption::AddStatsBySetOptions(std::uint16_t* Strength, std::uint16_
     }
 }
 
-void CSItemOption::getAllAddStateOnlyAddValue(std::uint16_t* AddStrength, std::uint16_t* AddDexterity, std::uint16_t* AddEnergy, std::uint16_t* AddVitality, std::uint16_t* AddCharisma) const
+void CSItemOption::getAllAddStateOnlyAddValue(int* AddStrength, int* AddDexterity, int* AddEnergy, int* AddVitality, int* AddCharisma) const
 {
     *AddStrength = *AddDexterity = *AddEnergy = *AddVitality = *AddCharisma = 0;
     getAllAddState(AddStrength, AddDexterity, AddEnergy, AddVitality, AddCharisma);
 }
 
-void CSItemOption::getAllAddOptionStatesbyCompare(std::uint16_t* Strength, std::uint16_t* Dexterity, std::uint16_t* Energy, std::uint16_t* Vitality, std::uint16_t* Charisma, std::uint16_t iCompareStrength, std::uint16_t iCompareDexterity, std::uint16_t iCompareEnergy, std::uint16_t iCompareVitality, std::uint16_t iCompareCharisma)
+void CSItemOption::getAllAddOptionStatesbyCompare(int* Strength, int* Dexterity, int* Energy, int* Vitality, int* Charisma, int iCompareStrength, int iCompareDexterity, int iCompareEnergy, int iCompareVitality, int iCompareCharisma)
 {
     for (int i = EQUIPMENT_WEAPON_RIGHT; i < MAX_EQUIPMENT; ++i)
     {
@@ -832,11 +832,11 @@ void CSItemOption::CheckItemSetOptions()
     calcSetOptionList(byOptionList);
     getAllAddStateOnlyAddValue(&CharacterAttribute->AddStrength, &CharacterAttribute->AddDexterity, &CharacterAttribute->AddEnergy, &CharacterAttribute->AddVitality, &CharacterAttribute->AddCharisma);
 
-    const auto AllStrength = static_cast<std::uint16_t>(CharacterAttribute->Strength + CharacterAttribute->AddStrength);
-    const auto AllDexterity = static_cast<std::uint16_t>(CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity);
-    const auto AllEnergy = static_cast<std::uint16_t>(CharacterAttribute->Energy + CharacterAttribute->AddEnergy);
-    auto AllVitality = static_cast<std::uint16_t>(CharacterAttribute->Vitality + CharacterAttribute->AddVitality);
-    const auto AllCharisma = static_cast<std::uint16_t>(CharacterAttribute->Charisma + CharacterAttribute->AddCharisma);
+    const auto AllStrength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
+    const auto AllDexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
+    const auto AllEnergy = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
+    auto AllVitality = CharacterAttribute->Vitality + CharacterAttribute->AddVitality;
+    const auto AllCharisma = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
     const auto AllLevel = static_cast<std::uint16_t>(CharacterAttribute->Level);
 
     // And now we're doing all that again, just for checking the required stats?!

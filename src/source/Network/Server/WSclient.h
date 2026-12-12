@@ -510,12 +510,12 @@ typedef struct
     BYTE         Angle;
     uint64_t	CurrentExperience;
     uint64_t	ExperienceForNextLevel;
-    WORD         LevelUpPoint;
-    WORD         Strength;
-    WORD         Dexterity;
-    WORD         Vitality;
-    WORD         Energy;
-    WORD         Charisma;
+    DWORD         LevelUpPoint;
+    DWORD         Strength;
+    DWORD         Dexterity;
+    DWORD         Vitality;
+    DWORD         Energy;
+    DWORD         Charisma;
     DWORD         Life;
     DWORD         LifeMax;
     DWORD         Mana;
@@ -972,11 +972,12 @@ typedef struct {
     WORD		 wMaxMinusPoint;
 } PRECEIVE_LEVEL_UP, * LPPRECEIVE_LEVEL_UP;
 
+#pragma pack(push, 1)
 typedef struct {
     PBMSG_HEADER Header;
     BYTE         SubCode;
     WORD         Level;
-    WORD         LevelUpPoint;
+    DWORD         LevelUpPoint;
     DWORD         MaxLife;
     DWORD         MaxMana;
     DWORD		 MaxShield;
@@ -986,6 +987,7 @@ typedef struct {
     WORD		 wMinusPoint;
     WORD		 wMaxMinusPoint;
 } PRECEIVE_LEVEL_UP_EXTENDED, * LPPRECEIVE_LEVEL_UP_EXTENDED;
+#pragma pack(pop)
 
 typedef struct {
     PBMSG_HEADER  Header;

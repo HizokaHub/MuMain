@@ -476,7 +476,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
 {
     g_pRenderText->SetFont(g_hFontBold);
 
-    WORD wStrength;
+    int wStrength;
 
     wStrength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
 
@@ -534,7 +534,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
 
     if (g_isCharacterBuff((&Hero->Object), eBuff_AddAG))
     {
-        WORD wDexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
+        int wDexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
         iAttackRating += wDexterity;
         iAttackRatingPK += wDexterity;
         if (PartyNumber >= 3)
@@ -840,7 +840,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
         }
 
     wchar_t strDexterity[32];
-    WORD wDexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
+    int wDexterity = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
     mu_swprintf(strDexterity, L"%d", wDexterity);
     g_pRenderText->RenderText(m_Pos.x + 12, m_Pos.y + HEIGHT_DEXTERITY + 6, I18N::Game::AGI, 74, 0, RT3_SORT_CENTER);
     g_pRenderText->RenderText(m_Pos.x + 86, m_Pos.y + HEIGHT_DEXTERITY + 6, strDexterity, 86, 0, RT3_SORT_CENTER);
@@ -1105,7 +1105,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
 
     g_pRenderText->SetFont(g_hFontBold);
 
-    WORD wVitality = CharacterAttribute->Vitality + CharacterAttribute->AddVitality;
+    int wVitality = CharacterAttribute->Vitality + CharacterAttribute->AddVitality;
 
     if (g_isCharacterBuff((&Hero->Object), eBuff_SecretPotion3))
     {
@@ -1183,7 +1183,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
 
     g_pRenderText->SetFont(g_hFontBold);
 
-    WORD wEnergy = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
+    int wEnergy = CharacterAttribute->Energy + CharacterAttribute->AddEnergy;
 
     if (g_isCharacterBuff((&Hero->Object), eBuff_SecretPotion4))
     {
@@ -1517,7 +1517,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderAttribute()
         g_pRenderText->SetFont(g_hFontBold);
         g_pRenderText->SetBgColor(0);
 
-        WORD wCharisma;
+        int wCharisma;
 
         wCharisma = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
 

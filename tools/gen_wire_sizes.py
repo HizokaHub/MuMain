@@ -35,6 +35,13 @@ PACKET_MAPPING = [
 ]
 
 
+# Packets where this fork's server differs from the NuGet package XML: the
+# package still has 16 bit stats and points (92 bytes).
+FORK_LENGTHS = {
+    "CharacterInformationExtended": 104,
+}
+
+
 def load_lengths(xml_path: Path) -> dict[str, int]:
     """Return {packet_name: wire_length_bytes} from a Packets XML file."""
     tree = ET.parse(xml_path)
@@ -116,6 +123,7 @@ def main() -> int:
         return 1
 
     lengths = load_lengths(args.xml)
+    lengths.update(FORK_LENGTHS)
     label = args.source_label or args.xml.name
     return emit_header(lengths, args.output, source_label=label)
 

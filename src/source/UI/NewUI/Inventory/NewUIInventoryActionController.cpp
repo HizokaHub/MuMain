@@ -700,7 +700,7 @@ bool CNewUIInventoryActionController::TryConsumeItem(CNewUIInventoryCtrl* target
         || (pItem->Type == ITEM_HELPER + 58
             && gCharacterManager.GetBaseClass(Hero->Class) == CLASS_DARK_LORD))
     {
-        WORD point[5] = { 0, };
+        int point[5] = { 0, };
         point[0] = CharacterAttribute->Strength  + CharacterAttribute->AddStrength;
         point[1] = CharacterAttribute->Dexterity + CharacterAttribute->AddDexterity;
         point[2] = CharacterAttribute->Vitality  + CharacterAttribute->AddVitality;
@@ -871,8 +871,8 @@ bool CNewUIInventoryActionController::TryConsumeItem(CNewUIInventoryCtrl* target
 
         if (bReadBookGem)
         {
-            const WORD wStrength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
-            const WORD wEnergy   = CharacterAttribute->Energy   + CharacterAttribute->AddEnergy;
+            const int wStrength = CharacterAttribute->Strength + CharacterAttribute->AddStrength;
+            const int wEnergy   = CharacterAttribute->Energy   + CharacterAttribute->AddEnergy;
 
             if (CharacterAttribute->Level >= ItemAttribute[pItem->Type].RequireLevel
                 && wEnergy   >= pItem->RequireEnergy
