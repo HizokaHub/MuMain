@@ -199,16 +199,7 @@ static uint64_t GetNormalLowerBound(const WORD level)
         return 0;
     }
 
-    const uint64_t priorLevel = static_cast<uint64_t>(level - 1);
-    uint64_t priorExperience = (9ull + priorLevel) * priorLevel * priorLevel * 10ull;
-
-    if (priorLevel > 255ull)
-    {
-        const uint64_t levelOverN = priorLevel - 255ull;
-        priorExperience += (9ull + levelOverN) * levelOverN * levelOverN * 1000ull;
-    }
-
-    return priorExperience;
+    return GetExperienceOfNextLevel(level - 1);
 }
 
 static int64_t GetMasterLowerBound(const short masterLevel)
@@ -1063,6 +1054,7 @@ BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
 
     CharacterAttribute->Experience = ntoh64(Data->CurrentExperience);
     CharacterAttribute->NextExperience = ntoh64(Data->ExperienceForNextLevel);
+    DetectExperienceFactor(CharacterAttribute->Level, CharacterAttribute->NextExperience);
     CharacterAttribute->LevelUpPoint = Data->LevelUpPoint;
     CharacterAttribute->Strength = Data->Strength;
     CharacterAttribute->Dexterity = Data->Dexterity;

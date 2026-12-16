@@ -94,6 +94,12 @@ public:
     void getAllAddStateOnlyExValues(int& iAddStrengthExValues, int& iAddDexterityExValues, int& iAddVitalityExValues, int& iAddEnergyExValues, int& iAddCharismaExValues);
 };
 
+// Total experience which is needed to reach the level after the given one. A server can use a multiple
+// of the original level curve (e.g. twice, to announce x1000 instead of x500), so the factor is taken
+// from the values which it sends when the character joins.
+uint64_t GetExperienceOfNextLevel(int level);
+void DetectExperienceFactor(int level, uint64_t serverNextExperience);
+
 inline DWORD GenerateCheckSum2(const BYTE* pbyBuffer, DWORD dwSize, WORD wKey)
 {
     DWORD dwKey = (DWORD)wKey;

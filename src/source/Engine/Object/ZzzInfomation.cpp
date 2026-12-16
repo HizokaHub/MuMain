@@ -3410,18 +3410,54 @@ void CHARACTER_MACHINE::CalculateWalkSpeed()
     }
 }
 
+namespace
+{
+    // How many times the original level curve the current server asks for.
+    uint64_t g_experienceFactor = 1;
+
+    uint64_t GetOriginalExperienceOfNextLevel(int level)
+    {
+        if (level <= 0)
+        {
+            return 0;
+        }
+
+        const uint64_t characterLevel = static_cast<uint64_t>(level);
+        uint64_t experience = (9ull + characterLevel) * characterLevel * characterLevel * 10ull;
+
+        if (level > 255)
+        {
+            const uint64_t levelOverN = characterLevel - 255ull;
+            experience += (9ull + levelOverN) * levelOverN * levelOverN * 1000ull;
+        }
+
+        return experience;
+    }
+}
+
+uint64_t GetExperienceOfNextLevel(int level)
+{
+    return GetOriginalExperienceOfNextLevel(level) * g_experienceFactor;
+}
+
+void DetectExperienceFactor(int level, uint64_t serverNextExperience)
+{
+    // Only exact multiples count, anything else keeps the original curve.
+    const uint64_t original = GetOriginalExperienceOfNextLevel(level);
+    const bool isMultiple = original > 0 && serverNextExperience >= original && serverNextExperience % original == 0
+        && serverNextExperience / original <= 100;
+    g_experienceFactor = isMultiple ? serverNextExperience / original : 1;
+}
+
 void CHARACTER_MACHINE::CalculateNextExperince()
 {
-    const uint64_t characterLevel = static_cast<uint64_t>(Character.Level);
+    const uint64_t previousNext = Character.NextExperience;
+    Character.NextExperience = GetExperienceOfNextLevel(Character.Level);
 
-    Character.Experience = Character.NextExperience;
-    Character.NextExperience = (9ull + characterLevel) * characterLevel * characterLevel * 10ull;
-
-    if (Character.Level > 255)
-    {
-        const uint64_t levelOverN = static_cast<uint64_t>(Character.Level - 255);
-        Character.NextExperience += (9ull + levelOverN) * levelOverN * levelOverN * 1000ull;
-    }
+    // The level can also go down (a reset without relog); the old value would fill the whole bar then.
+    Character.Experience = previousNext <= Character.NextExperience
+        ? previousNext
+        : GetExperienceOfNextLevel(Character.Level - 1);
 }
 
 void CHARACTER_MACHINE::CalulateMasterLevelNextExperience()

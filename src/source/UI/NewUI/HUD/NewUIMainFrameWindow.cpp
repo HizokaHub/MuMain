@@ -927,13 +927,7 @@ void SEASON3B::CNewUIMainFrameWindow::RenderExperience()
         // level starts at 0 experience (no MU per-level formula).
         if (!bMoba && iPriorLevel > 0)
         {
-            iPriorExperience = (9 + iPriorLevel) * iPriorLevel * iPriorLevel * 10;
-
-            if (iPriorLevel > 255)
-            {
-                const __int64 iLevelOverN = iPriorLevel - 255;
-                iPriorExperience += (9 + iLevelOverN) * iLevelOverN * iLevelOverN * 1000;
-            }
+            iPriorExperience = static_cast<__int64>(GetExperienceOfNextLevel(static_cast<int>(iPriorLevel)));
         }
 
         const __int64 lowerBound = iPriorExperience;
