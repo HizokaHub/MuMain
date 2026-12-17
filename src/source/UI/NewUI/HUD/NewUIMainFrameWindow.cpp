@@ -1333,38 +1333,17 @@ SEASON3B::CNewUIItemHotKey::~CNewUIItemHotKey()
 
 namespace
 {
-    // Auto potion outside the MOBA: N turns it on and off, Shift+N changes the share of life at which it drinks.
-    constexpr int AUTO_POTION_THRESHOLDS[] = { 70, 90, 50 };
+    // Auto potion outside the MOBA: N turns it on and off. While on, one potion per second, whatever the life:
+    // the player decides when to drink. A second goes to mana when it runs low (the server allows one potion per second).
     constexpr int AUTO_POTION_MANA_PERCENT = 30;
-    constexpr DWORD AUTO_POTION_INTERVAL_MS = 1000;   // the server allows one potion per second
+    constexpr DWORD AUTO_POTION_INTERVAL_MS = 1050;   // a little over the second of the server, so none is refused
 
     bool s_autoPotion = false;
-    int s_autoPotionThreshold = 0;
     DWORD s_autoPotionLast = 0;
-
-    void SayAutoPotion()
-    {
-        wchar_t text[96] = {};
-        if (s_autoPotion)
-        {
-            swprintf_s(text, L"Auto-pocion encendida: bebe con la vida bajo %d%%.", AUTO_POTION_THRESHOLDS[s_autoPotionThreshold]);
-        }
-        else
-        {
-            wcscpy_s(text, L"Auto-pocion apagada.");
-        }
-
-        g_pSystemLogBox->AddText(text, SEASON3B::TYPE_SYSTEM_MESSAGE);
-    }
-
-    bool IsBelowPercent(int current, int maximum, int percent)
-    {
-        return maximum > 0 && current > 0 && current * 100LL < (long long)maximum * percent;
-    }
 
     void DrinkAutoPotion()
     {
-        if (!s_autoPotion || g_MobaLevel > 0 || Hero == nullptr || CharacterAttribute == nullptr)
+        if (!s_autoPotion || g_MobaLevel > 0 || Hero == nullptr || CharacterAttribute == nullptr || (int)CharacterAttribute->Life <= 0)
             return;
 
         const DWORD now = timeGetTime();
@@ -1372,21 +1351,17 @@ namespace
             return;
 
         const bool master = gCharacterManager.IsMasterLevel(Hero->Class) == true;
-        const int lifeMax = master ? (int)Master_Level_Data.wMaxLife : (int)CharacterAttribute->LifeMax;
-        const int shieldMax = master ? (int)Master_Level_Data.wMaxShield : (int)CharacterAttribute->ShieldMax;
         const int manaMax = master ? (int)Master_Level_Data.wMaxMana : (int)CharacterAttribute->ManaMax;
-        const int threshold = AUTO_POTION_THRESHOLDS[s_autoPotionThreshold];
 
         int index = -1;
-        if (IsBelowPercent((int)CharacterAttribute->Life, lifeMax, threshold)
-            || IsBelowPercent((int)CharacterAttribute->Shield, shieldMax, threshold))
-        {
-            index = g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_COMPLEX_POTION);
-        }
-
-        if (index == -1 && IsBelowPercent((int)CharacterAttribute->Mana, manaMax, AUTO_POTION_MANA_PERCENT))
+        if (manaMax > 0 && (int)CharacterAttribute->Mana * 100LL < (long long)manaMax * AUTO_POTION_MANA_PERCENT)
         {
             index = g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_MANA_POTION);
+        }
+
+        if (index == -1)
+        {
+            index = g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_COMPLEX_POTION);
         }
 
         if (index != -1)
@@ -1406,17 +1381,8 @@ bool SEASON3B::CNewUIItemHotKey::UpdateKeyEvent()
 
     if (SEASON3B::IsPress('N') == true)
     {
-        if (SEASON3B::IsRepeat(VK_SHIFT) == true)
-        {
-            s_autoPotionThreshold = (s_autoPotionThreshold + 1) % (int)(std::size(AUTO_POTION_THRESHOLDS));
-            s_autoPotion = true;
-        }
-        else
-        {
-            s_autoPotion = !s_autoPotion;
-        }
-
-        SayAutoPotion();
+        s_autoPotion = !s_autoPotion;
+        g_pSystemLogBox->AddText(s_autoPotion ? L"Auto-pocion encendida." : L"Auto-pocion apagada.", SEASON3B::TYPE_SYSTEM_MESSAGE);
         return false;
     }
 
