@@ -1805,7 +1805,7 @@ int64_t ItemValue(ITEM* ip, int goldType)
             Gold = 5000;
             break;
         case ITEM_LARGE_COMPLEX_POTION:
-            Gold = 7500;
+            Gold = 5000;
             break;
         }
         Gold *= ip->Durability;
@@ -1825,9 +1825,14 @@ int64_t ItemValue(ITEM* ip, int goldType)
     {
         Gold = p->Value * p->Value * 10 / 12;
 
-        if (ip->Type == ITEM_LARGE_HEALING_POTION || ip->Type == ITEM_LARGE_MANA_POTION)
+        if (ip->Type == ITEM_LARGE_HEALING_POTION)
         {
             Gold = 1500;
+        }
+
+        if (ip->Type == ITEM_LARGE_MANA_POTION)
+        {
+            Gold = 5000;
         }
 
         if (ip->Type >= ITEM_POTION && ip->Type <= ITEM_ANTIDOTE)

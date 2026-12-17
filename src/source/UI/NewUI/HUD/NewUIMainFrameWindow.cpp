@@ -1331,11 +1331,93 @@ SEASON3B::CNewUIItemHotKey::~CNewUIItemHotKey()
 {
 }
 
+namespace
+{
+    // Auto potion outside the MOBA: N turns it on and off, Shift+N changes the share of life at which it drinks.
+    constexpr int AUTO_POTION_THRESHOLDS[] = { 70, 90, 50 };
+    constexpr int AUTO_POTION_MANA_PERCENT = 30;
+    constexpr DWORD AUTO_POTION_INTERVAL_MS = 1000;   // the server allows one potion per second
+
+    bool s_autoPotion = false;
+    int s_autoPotionThreshold = 0;
+    DWORD s_autoPotionLast = 0;
+
+    void SayAutoPotion()
+    {
+        wchar_t text[96] = {};
+        if (s_autoPotion)
+        {
+            swprintf_s(text, L"Auto-pocion encendida: bebe con la vida bajo %d%%.", AUTO_POTION_THRESHOLDS[s_autoPotionThreshold]);
+        }
+        else
+        {
+            wcscpy_s(text, L"Auto-pocion apagada.");
+        }
+
+        g_pSystemLogBox->AddText(text, SEASON3B::TYPE_SYSTEM_MESSAGE);
+    }
+
+    bool IsBelowPercent(int current, int maximum, int percent)
+    {
+        return maximum > 0 && current > 0 && current * 100LL < (long long)maximum * percent;
+    }
+
+    void DrinkAutoPotion()
+    {
+        if (!s_autoPotion || g_MobaLevel > 0 || Hero == nullptr || CharacterAttribute == nullptr)
+            return;
+
+        const DWORD now = timeGetTime();
+        if (now - s_autoPotionLast < AUTO_POTION_INTERVAL_MS)
+            return;
+
+        const bool master = gCharacterManager.IsMasterLevel(Hero->Class) == true;
+        const int lifeMax = master ? (int)Master_Level_Data.wMaxLife : (int)CharacterAttribute->LifeMax;
+        const int shieldMax = master ? (int)Master_Level_Data.wMaxShield : (int)CharacterAttribute->ShieldMax;
+        const int manaMax = master ? (int)Master_Level_Data.wMaxMana : (int)CharacterAttribute->ManaMax;
+        const int threshold = AUTO_POTION_THRESHOLDS[s_autoPotionThreshold];
+
+        int index = -1;
+        if (IsBelowPercent((int)CharacterAttribute->Life, lifeMax, threshold)
+            || IsBelowPercent((int)CharacterAttribute->Shield, shieldMax, threshold))
+        {
+            index = g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_COMPLEX_POTION);
+        }
+
+        if (index == -1 && IsBelowPercent((int)CharacterAttribute->Mana, manaMax, AUTO_POTION_MANA_PERCENT))
+        {
+            index = g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_MANA_POTION);
+        }
+
+        if (index != -1)
+        {
+            SendRequestUse(index, 0);
+            s_autoPotionLast = now;
+        }
+    }
+}
+
 bool SEASON3B::CNewUIItemHotKey::UpdateKeyEvent()
 {
     if (g_MobaLevel > 0)
     {
         return true;   // the MOBA potions live in the action bar (MobaBarSlots)
+    }
+
+    if (SEASON3B::IsPress('N') == true)
+    {
+        if (SEASON3B::IsRepeat(VK_SHIFT) == true)
+        {
+            s_autoPotionThreshold = (s_autoPotionThreshold + 1) % (int)(std::size(AUTO_POTION_THRESHOLDS));
+            s_autoPotion = true;
+        }
+        else
+        {
+            s_autoPotion = !s_autoPotion;
+        }
+
+        SayAutoPotion();
+        return false;
     }
 
     int iIndex = -1;
@@ -1459,6 +1541,10 @@ int SEASON3B::CNewUIItemHotKey::GetHotKeyItemIndex(int iType, bool bItemCount)
             if (m_iHotKeyItemType[iType] >= ITEM_SMALL_MANA_POTION && m_iHotKeyItemType[iType] <= ITEM_LARGE_MANA_POTION)
             {
                 iStartItemType = ITEM_LARGE_MANA_POTION; iEndItemType = ITEM_SMALL_MANA_POTION;
+            }
+            else if (g_pMyInventory->FindItemReverseIndex((short)ITEM_LARGE_COMPLEX_POTION) != -1)
+            {
+                iStartItemType = ITEM_LARGE_COMPLEX_POTION; iEndItemType = ITEM_SMALL_COMPLEX_POTION;
             }
             else
             {
@@ -2717,6 +2803,7 @@ bool SEASON3B::CNewUISkillList::Update()
 
     EnsureMobaDefaultBar();
     UI::Moba::BarSlots::Update();
+    DrinkAutoPotion();
 
     if (IsArrayIn(Hero->CurrentSkill) == true)
     {

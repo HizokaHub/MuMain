@@ -1665,6 +1665,12 @@ bool SEASON3B::CNewUIInventoryCtrl::AreItemsStackable(ITEM* pSourceItem, ITEM* p
         return true;
     }
 
+    // The large complex and large mana potions stack to 255 on the MU normal server (the server decides).
+    if (iSrcType == iTarType && (iSrcType == ITEM_LARGE_MANA_POTION || iSrcType == ITEM_LARGE_COMPLEX_POTION) && iTarDurability < 255)
+    {
+        return true;
+    }
+
     if ((iSrcType >= ITEM_POTION && iSrcType <= ITEM_ANTIDOTE && iSrcType != ITEM_SIEGE_POTION) && (iTarType >= ITEM_POTION && iTarType <= ITEM_ANTIDOTE && iTarType != ITEM_SIEGE_POTION) && (iSrcDurability < 3 && iTarDurability < 3))
     {
         return true;
