@@ -2271,19 +2271,12 @@ bool IsRequireEquipItem(ITEM* pItem)
         return false;
     if (pItem->RequireVitality > wVitality)
         return false;
-    if (pItem->RequireCharisma > wCharisma)
+    // The Dark Horse and the Dark Raven have no level or command requirement: a new Dark Lord fights with them.
+    const bool isDarkPet = pItem->Type == ITEM_DARK_HORSE_ITEM || pItem->Type == ITEM_DARK_RAVEN_ITEM;
+    if (!isDarkPet && pItem->RequireCharisma > wCharisma)
         return false;
-    if (pItem->RequireLevel > wLevel)
+    if (!isDarkPet && pItem->RequireLevel > wLevel)
         return false;
-
-    if (pItem->Type == ITEM_DARK_RAVEN_ITEM)
-    {
-        PET_INFO* pPetInfo = giPetManager::GetPetInfo(pItem);
-        WORD wRequireCharisma = static_cast<WORD>((185 + pPetInfo->m_wLevel * 15) & 0xFFFF);
-        if (wRequireCharisma > wCharisma) {
-            return false;
-        }
-    }
 
     return bEquipable;
 }

@@ -603,8 +603,6 @@ namespace giPetManager
 
         int TextNum = 0;
         int SkipNum = 0;
-        int RequireLevel = 0;
-        int RequireCharisma = 0;
         const std::wstring priceFormat = SanitizeWideStringFormat(I18N::Game::SellingPriceS);
         const std::wstring ownershipFormat = SanitizeWideStringFormat(I18N::Game::CanBeEquippedByS);
 
@@ -683,12 +681,10 @@ namespace giPetManager
 
         if (pItem->Type == ITEM_DARK_HORSE_ITEM)
         {
-            RequireLevel = (218 + (pPetInfo->m_wLevel * 2));
             appendLine(TEXT_COLOR_BLUE, true, true, I18N::Game::DarkHorse);
         }
         else if (pItem->Type == ITEM_DARK_RAVEN_ITEM)
         {
-            RequireCharisma = (185 + (pPetInfo->m_wLevel * 15));
             appendLine(TEXT_COLOR_BLUE, true, true, I18N::Game::DarkRaven);
         }
 
@@ -704,31 +700,6 @@ namespace giPetManager
             appendLine(TEXT_COLOR_WHITE, false, true, I18N::Game::AttackSpeedD, pPetInfo->m_wAttackSpeed);
         }
         appendLine(TEXT_COLOR_WHITE, false, true, I18N::Game::LifeD, pPetInfo->m_wLife);
-
-        if (pItem->Type == ITEM_DARK_HORSE_ITEM)
-        {
-            const bool hasLevelRequirement = CharacterAttribute->Level >= RequireLevel;
-            const int requirementColor = hasLevelRequirement ? TEXT_COLOR_WHITE : TEXT_COLOR_RED;
-            appendLine(requirementColor, false, false, I18N::Game::MinimumLevelRequirementD, RequireLevel);
-
-            if (!hasLevelRequirement)
-            {
-                appendLine(TEXT_COLOR_RED, false, false, I18N::Game::LackingD, RequireLevel - CharacterAttribute->Level);
-            }
-        }
-        else if (pItem->Type == ITEM_DARK_RAVEN_ITEM)
-        {
-            const int charismaTotal = CharacterAttribute->Charisma + CharacterAttribute->AddCharisma;
-            const bool hasCharisma = charismaTotal >= RequireCharisma;
-            const int charismaColor = hasCharisma ? TEXT_COLOR_WHITE : TEXT_COLOR_RED;
-
-            appendLine(charismaColor, false, false, I18N::Game::CharismaRequirementD, RequireCharisma);
-
-            if (!hasCharisma)
-            {
-                appendLine(TEXT_COLOR_RED, false, false, I18N::Game::LackingD, RequireCharisma - charismaTotal);
-            }
-        }
 
         appendEmptyLine();
 
