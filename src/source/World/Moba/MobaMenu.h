@@ -54,4 +54,7 @@ namespace World::Moba::Menu
 
     // The player closes the menu without choosing: the server is told the dialog is closed.
     void CloseByPlayer();
+
+    // Forgets the menu without telling the server (the session it belonged to is over).
+    void Reset();
 }

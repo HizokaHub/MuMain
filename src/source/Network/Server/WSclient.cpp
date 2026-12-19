@@ -838,6 +838,13 @@ void InitGame()
     {
         g_pNPCShop->SetSellingItem(false);
     }
+    // The MOBA windows belong to the session which ended: the server does not know about them any more and never closes them
+    // (the results table of a finished match stayed on screen after coming back to town).
+    World::Moba::Results::Hide();
+    World::Moba::Menu::Reset();
+    World::Moba::Loadout::Close();
+    World::Moba::RoomList::Close();
+    World::Moba::Room::Show(World::Moba::Room::State{});
     SummonLife = 0;
     SoccerTime = 0;
     SoccerObserver = false;

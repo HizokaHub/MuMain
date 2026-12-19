@@ -90,6 +90,11 @@ void BackToOptions()
         s_state.mode = Mode::Options;
 }
 
+void Reset()
+{
+    Close();
+}
+
 void CloseByPlayer()
 {
     if (s_state.mode == Mode::Hidden)
