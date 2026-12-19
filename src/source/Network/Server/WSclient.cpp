@@ -832,6 +832,12 @@ void InitGame()
     EquipmentItem = false;
     SEASON3B::CNewUIInventoryCtrl::DeletePickedItem();
     SendGetItem = -1;
+    // Nor a purchase or a sale without answer: they blocked the shop until the game was closed.
+    BuyCost = 0;
+    if (g_pNPCShop != nullptr)
+    {
+        g_pNPCShop->SetSellingItem(false);
+    }
     SummonLife = 0;
     SoccerTime = 0;
     SoccerObserver = false;
