@@ -828,6 +828,9 @@ extern void StopMusic();
 void InitGame()
 {
     EnableUse = 0;
+    // A move left without answer (lost connection) must not survive into the next session.
+    EquipmentItem = false;
+    SEASON3B::CNewUIInventoryCtrl::DeletePickedItem();
     SendGetItem = -1;
     SummonLife = 0;
     SoccerTime = 0;
@@ -6405,6 +6408,9 @@ BOOL ReceiveEquipmentItemExtended(std::span<const BYTE> ReceiveBuffer)
         {
             g_pStorageInventoryExt->ProcessStorageItemAutoMoveFailure();
         }
+
+        // The server refused the move: if this screen did not show what was in the way, the reload brings it back.
+        RequestInventorySync();
     }
 
     if (g_bPacketAfter_EquipmentItem)

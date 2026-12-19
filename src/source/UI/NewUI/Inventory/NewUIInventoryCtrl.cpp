@@ -873,6 +873,8 @@ int SEASON3B::CNewUIInventoryCtrl::GetEmptySlotCount()
 
 bool SEASON3B::CNewUIInventoryCtrl::UpdateMouseEvent()
 {
+    RecoverStalledItemMove();
+
     if (m_EventState == EVENT_NONE
         && SEASON3B::IsNone(VK_LBUTTON)
         && m_iPointedSquareIndex != -1)
@@ -1561,10 +1563,22 @@ CNewUIPickedItem* SEASON3B::CNewUIInventoryCtrl::GetPickedItem()
 
 bool SEASON3B::CNewUIInventoryCtrl::CreatePickedItem(CNewUIInventoryCtrl* pSrc, ITEM* pItem)
 {
+    // Only one item may be in the air, and none while the server has not answered the last move. Lifting a second one replaced the first
+    // picked item: the pending answer then threw the second away, the server still had it and its slots looked free here (2026-12-19).
+    if (ms_pPickedItem != nullptr || EquipmentItem)
+    {
+        return false;
+    }
+
     if (g_pNewItemMng)
     {
         ms_pPickedItem = new CNewUIPickedItem;
-        return ms_pPickedItem->Create(g_pNewItemMng, pSrc, pItem);
+        if (ms_pPickedItem->Create(g_pNewItemMng, pSrc, pItem))
+        {
+            return true;
+        }
+
+        SAFE_DELETE(ms_pPickedItem);
     }
     return false;
 }

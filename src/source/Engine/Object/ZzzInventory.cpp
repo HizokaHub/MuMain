@@ -490,11 +490,14 @@ void SendRequestUse(int Index, int Target, bool addPoints)
     g_ConsoleDebug->Write(MCD_SEND, L"0x26 [SendRequestUse(%d)]", Index);
 }
 
+static ULONGLONG s_equipmentRequestTick = 0;
+
 bool SendRequestEquipmentItem(STORAGE_TYPE iSrcType, int iSrcIndex, ITEM* pItem, STORAGE_TYPE iDstType, int iDstIndex)
 {
     if (EquipmentItem || NULL == pItem) return false;
 
     EquipmentItem = true;
+    s_equipmentRequestTick = GetTickCount64();
 
     BYTE splitType;
     if (pItem->option_380)
@@ -7364,6 +7367,23 @@ int CompareItem(ITEM item1, ITEM item2)
 }
 
 bool EquipmentItem = false;
+
+void RecoverStalledItemMove()
+{
+    // Without this, a move whose answer never arrives leaves every later move blocked until the game is closed.
+    constexpr ULONGLONG ANSWER_TIMEOUT_MS = 10000;
+    if (!EquipmentItem || GetTickCount64() - s_equipmentRequestTick < ANSWER_TIMEOUT_MS)
+    {
+        return;
+    }
+
+    EquipmentItem = false;
+    SEASON3B::CNewUIInventoryCtrl::BackupPickedItem();
+    if (SocketClient != nullptr && SocketClient->ToGameServer() != nullptr)
+    {
+        SocketClient->ToGameServer()->SendInventoryRequest();
+    }
+}
 extern int BuyCost;
 
 bool IsPartChargeItem(ITEM* pItem)

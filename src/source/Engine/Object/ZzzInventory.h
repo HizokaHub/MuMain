@@ -132,6 +132,9 @@ extern ITEM* CheckInvenParent;
 extern BYTE BuyItem[4];
 extern int  EnableUse;
 extern bool EquipmentItem;
+
+// Unblocks the item moves when the server never answered the last one, and asks it for the inventory again.
+void RecoverStalledItemMove();
 extern wchar_t	g_lpszKeyPadInput[2][MAX_KEYPADINPUT + 1];
 
 #ifdef ASG_ADD_GENS_SYSTEM

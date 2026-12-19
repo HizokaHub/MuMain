@@ -142,6 +142,12 @@ bool CNewUIInventoryActionController::HandleRightClick(CNewUIInventoryCtrl* targ
 {
     m_pContext->ResetMouseRButton();
 
+    // A move is still waiting for the server (or an item is on the cursor): a right click now must not lift, sell or drop anything.
+    if (EquipmentItem || CNewUIInventoryCtrl::GetPickedItem() != nullptr)
+    {
+        return true;
+    }
+
     if (g_pNewUISystem->IsVisible(INTERFACE_STORAGE))
     {
         return HandleStorageAutoMove(targetControl);

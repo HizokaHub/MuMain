@@ -464,6 +464,8 @@ void CNewUIMyInventory::SetRepairMode(bool bRepair)
 
 bool CNewUIMyInventory::UpdateMouseEvent()
 {
+    RecoverStalledItemMove();
+
     if (m_pNewInventoryCtrl && !m_pNewInventoryCtrl->UpdateMouseEvent())
         return false;
 
