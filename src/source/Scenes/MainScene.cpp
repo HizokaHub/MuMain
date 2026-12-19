@@ -18,6 +18,7 @@
 #include "Render/Effects/ZzzEffect.h"
 #include "World/MapInfra/MapManager.h"
 #include "World/Moba/MobaBarrier.h"
+#include "World/MuNormal/GroundFire.h"
 #include "World/Moba/MobaLaneWalls.h"
 #include "World/Moba/MobaFog.h"
 #include "World/Moba/MobaBaseAura.h"
@@ -354,6 +355,7 @@ void MoveMainScene()
     // MOBA fog of war (no-op outside a match): sight from the positions just moved, then laid over this
     // frame's terrain light -- after InitTerrainLight and the effect lights, before RenderTerrain uploads it.
     World::Moba::Barrier::Update();
+    World::MuNormal::GroundFire::Update();
     World::Moba::LaneWalls::Update();
     World::Moba::Fog::Update();
     World::Moba::Fog::ApplyToTerrainLight();
@@ -540,6 +542,7 @@ static void RenderGameWorld(BYTE& byWaterMap, int width, int height)
         RenderEffects();
         RenderBlurs();
         World::Moba::Barrier::Render();
+        World::MuNormal::GroundFire::Render();
         World::Moba::LaneWalls::Render();
     }
     CheckSprites();
