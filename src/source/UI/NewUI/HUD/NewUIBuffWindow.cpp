@@ -5,6 +5,7 @@
 #include "I18N/All.h"
 
 #include "UI/NewUI/HUD/NewUIBuffWindow.h"
+#include "World/MuNormal/BossBuff.h"
 #include "Render/Models/ZzzBMD.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Render/Textures/ZzzTexture.h"
@@ -260,7 +261,10 @@ bool SEASON3B::CNewUIBuffWindow::UpdateMouseEvent()
             ++buffheightcount;
         }
     }
-    return true;
+
+    x = m_Pos.x + (buffwidthcount * (BUFF_IMG_WIDTH + BUFF_IMG_SPACE));
+    y = m_Pos.y + (buffheightcount * (BUFF_IMG_HEIGHT + BUFF_IMG_SPACE));
+    return !World::MuNormal::BossBuff::IsMouseOn(x, y);
 }
 
 bool SEASON3B::CNewUIBuffWindow::UpdateKeyEvent()
@@ -330,6 +334,18 @@ void SEASON3B::CNewUIBuffWindow::RenderBuffStatus(BUFF_RENDER renderstate)
             buffwidthcount = 0;
             ++buffheightcount;
         }
+    }
+
+    // The buff of the boss of the MU normal stands after the others.
+    x = m_Pos.x + (buffwidthcount * (BUFF_IMG_WIDTH + BUFF_IMG_SPACE));
+    y = m_Pos.y + (buffheightcount * (BUFF_IMG_HEIGHT + BUFF_IMG_SPACE));
+    if (renderstate == BUFF_RENDER_ICON)
+    {
+        World::MuNormal::BossBuff::RenderIcon(x, y);
+    }
+    else if (renderstate == BUFF_RENDER_TOOLTIP)
+    {
+        World::MuNormal::BossBuff::RenderTooltip(x, y);
     }
 }
 

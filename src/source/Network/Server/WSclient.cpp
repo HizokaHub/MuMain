@@ -88,6 +88,7 @@
 #include "World/Moba/MobaBarrier.h"
 #include "World/MuNormal/GroundFire.h"
 #include "World/MuNormal/BossBanner.h"
+#include "World/MuNormal/BossBuff.h"
 #include "World/Moba/MobaBanner.h"
 #include "World/Moba/MobaRushFx.h"
 #include "World/Moba/MobaReadyCheck.h"
@@ -15444,6 +15445,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x43:
             World::MuNormal::BossBanner::Receive(ReceiveBuffer);
+            break;
+        case 0x44:
+            World::MuNormal::BossBuff::Receive(ReceiveBuffer);
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);

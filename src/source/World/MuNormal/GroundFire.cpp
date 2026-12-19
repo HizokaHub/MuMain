@@ -35,6 +35,11 @@ namespace
     constexpr float WARNING_RED = 0.45f;
     constexpr float WARNING_GREEN = 0.36f;
     constexpr float WARNING_BLUE = 0.04f;
+    constexpr float WATER_RED = 0.04f;        // the hit of a burst of the Hydra
+    constexpr float WATER_GREEN = 0.30f;
+    constexpr float WATER_BLUE = 0.60f;
+    constexpr int FLAG_BURNING = 1;
+    constexpr int FLAG_WATER = 2;
     constexpr float PULSE_BASE = 0.7f;
     constexpr float PULSE_AMOUNT = 0.3f;
     constexpr double BURNING_PULSE_SPEED = 0.004;  // radians per millisecond
@@ -48,6 +53,7 @@ namespace
         int y;
         int radius;
         bool burning;
+        bool water;
     };
 
     std::vector<Patch> s_patches;
@@ -73,9 +79,9 @@ namespace
         const double speed = patch.burning ? BURNING_PULSE_SPEED : WARNING_PULSE_SPEED;
         const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed + patch.x));
         const float color[3] = {
-            (patch.burning ? BURNING_RED : WARNING_RED) * pulse,
-            (patch.burning ? BURNING_GREEN : WARNING_GREEN) * pulse,
-            (patch.burning ? BURNING_BLUE : WARNING_BLUE) * pulse,
+            (patch.burning ? (patch.water ? WATER_RED : BURNING_RED) : WARNING_RED) * pulse,
+            (patch.burning ? (patch.water ? WATER_GREEN : BURNING_GREEN) : WARNING_GREEN) * pulse,
+            (patch.burning ? (patch.water ? WATER_BLUE : BURNING_BLUE) : WARNING_BLUE) * pulse,
         };
 
         for (int x = patch.x - patch.radius; x <= patch.x + patch.radius; ++x)
@@ -126,7 +132,7 @@ void Receive(const unsigned char* ReceiveBuffer)
     for (int i = 0; i < count; ++i)
     {
         const unsigned char* data = ReceiveBuffer + HEADER_LENGTH + i * PATCH_LENGTH;
-        s_patches.push_back({ data[0], data[1], data[2], data[3] != 0 });
+        s_patches.push_back({ data[0], data[1], data[2], (data[3] & FLAG_BURNING) != 0, (data[3] & FLAG_WATER) != 0 });
     }
 
     s_lastReceivedMs = WorldTime;
@@ -146,7 +152,7 @@ void Update()
 
     for (const Patch& patch : s_patches)
     {
-        if (patch.burning && IsNear(patch) && rand_fps_check(FLAME_EVERY_FRAMES))
+        if (patch.burning && !patch.water && IsNear(patch) && rand_fps_check(FLAME_EVERY_FRAMES))
             SpawnFlame(patch);
     }
 }
