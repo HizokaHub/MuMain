@@ -32,6 +32,36 @@ extern int SelectedCharacter;
 extern int TargetX;
 extern int TargetY;
 
+namespace
+{
+    // MOBA: the minions and towers of the own team are monsters too; the helper must not chase them.
+    bool IsHuntable(CHARACTER* c)
+    {
+        if (!IsMonster(c))
+        {
+            return false;
+        }
+
+        return !(g_MobaLevel > 0 && g_MyMobaTeam != 0 && c->MobaTeam == g_MyMobaTeam);
+    }
+
+    // A skill the hero cannot cast right now: it is not learned (a MOBA champion only has the skills of its
+    // loadout) or, in a MOBA match, it is still cooling down. The helper skips it instead of waiting for it,
+    // which used to stop everything else (attacks and potions) until the skill was ready.
+    bool IsSkillUnavailable(ActionSkillType skill)
+    {
+        if (g_pSkillList->GetSkillIndex(skill) == -1)
+        {
+            return true;
+        }
+
+        const int number = static_cast<int>(skill);
+        return g_MobaLevel > 0 && number > 0 && number < MOBA_MAX_SKILL_NUMBER
+            && g_MobaSkillCooldownEnd[number] > WorldTime
+            && WorldTime >= g_MobaSkillCooldownGraceEnd[number];
+    }
+}
+
 namespace MUHelper
 {
 	MovementSkill& g_MovementSkill = ::g_MovementSkill;
@@ -212,7 +242,7 @@ namespace MUHelper
         }
 
         CHARACTER* pTarget = FindCharacterByKey(iTargetId);
-        if (!pTarget || pTarget == Hero)
+        if (!pTarget || pTarget == Hero || (IsMonster(pTarget) && !IsHuntable(pTarget)))
         {
             return;
         }
@@ -307,7 +337,7 @@ namespace MUHelper
             int iIndex = FindCharacterIndex(iMonsterId);
             CHARACTER* pTarget = &CharactersClient[iIndex];
 
-            if (!IsMonster(pTarget))
+            if (!IsHuntable(pTarget))
             {
                 continue;
             }
@@ -340,7 +370,7 @@ namespace MUHelper
             int iIndex = FindCharacterIndex(iMonsterId);
             CHARACTER* pTarget = &CharactersClient[iIndex];
 
-            if (!IsMonster(pTarget))
+            if (!IsHuntable(pTarget))
             {
                 continue;
             }
@@ -493,7 +523,7 @@ namespace MUHelper
 
         auto CastIfMissing = [&](bool bBuffActive, bool bTimerRespected, bool bNeedsTarget) -> int
         {
-            if (!bBuffActive || (bTimerRespected && m_bTimerActivatedBuffOngoing))
+            if ((!bBuffActive || (bTimerRespected && m_bTimerActivatedBuffOngoing)) && !IsSkillUnavailable(iBuffSkill))
                 return SimulateSkill(iBuffSkill, bNeedsTarget, pTargetChar->Key);
             return 1;
         };
@@ -613,7 +643,7 @@ namespace MUHelper
         }
 
         auto iHealingSkill = GetHealingSkill();
-        if (iHealingSkill == AT_SKILL_UNDEFINED)
+        if (iHealingSkill == AT_SKILL_UNDEFINED || IsSkillUnavailable(iHealingSkill))
         {
             return 1;
         }
@@ -674,7 +704,7 @@ namespace MUHelper
         }
 
         auto iDrainLife = GetDrainLifeSkill();
-        if (iDrainLife == AT_SKILL_UNDEFINED)
+        if (iDrainLife == AT_SKILL_UNDEFINED || IsSkillUnavailable(iDrainLife))
         {
             return 1;
         }
@@ -773,7 +803,10 @@ namespace MUHelper
             }
         }
 
-        if (m_config.bFallbackBasicAttack)
+        // A champion whose loadout lacks the configured skill still hits with its weapon.
+        const bool bSkillNotLearned = m_config.aiSkill[0] > 0
+            && g_pSkillList->GetSkillIndex((ActionSkillType)m_config.aiSkill[0]) == -1;
+        if (m_config.bFallbackBasicAttack || bSkillNotLearned)
         {
             if (!Hero->Movement)
             {
@@ -790,7 +823,7 @@ namespace MUHelper
         for (int i = 1; i < (int)safeSize; i++)
         {
             const int iSkillId = m_config.aiSkill[i];
-            if (iSkillId <= 0 || iSkillId >= MAX_SKILLS)
+            if (iSkillId <= 0 || iSkillId >= MAX_SKILLS || IsSkillUnavailable((ActionSkillType)iSkillId))
             {
                 continue;
             }
@@ -829,7 +862,7 @@ namespace MUHelper
             }
         }
 
-        if (m_config.aiSkill[0] > 0)
+        if (m_config.aiSkill[0] > 0 && !IsSkillUnavailable((ActionSkillType)m_config.aiSkill[0]))
         {
             return (ActionSkillType)m_config.aiSkill[0];
         }
@@ -923,7 +956,7 @@ namespace MUHelper
                     if (iCharIndex != MAX_CHARACTERS_CLIENT)
                     {
                         CHARACTER* pCurrentTarget = &CharactersClient[iCharIndex];
-                        if (pCurrentTarget->Dead > 0 || !IsMonster(pCurrentTarget))
+                        if (pCurrentTarget->Dead > 0 || !IsHuntable(pCurrentTarget))
                         {
                             DeleteTarget(iTarget);
                             return 0;
@@ -1041,7 +1074,7 @@ namespace MUHelper
         }
 
         CHARACTER* pTarget = &CharactersClient[iCharIndex];
-        if (pTarget->Dead > 0 || !IsMonster(pTarget))
+        if (pTarget->Dead > 0 || !IsHuntable(pTarget))
         {
             DeleteTarget(iTarget);
             return 0;

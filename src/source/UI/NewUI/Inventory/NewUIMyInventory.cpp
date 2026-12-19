@@ -1883,6 +1883,16 @@ int CNewUIMyInventory::FindHealingItemIndex() const
         }
     }
 
+    // The complex potions heal too, and they are the only ones of the MOBA and of the MU normal game.
+    for (int i = ITEM_LARGE_COMPLEX_POTION; i >= ITEM_SMALL_COMPLEX_POTION; i--)
+    {
+        const int iIndex = FindItemReverseIndex(i);
+        if (iIndex != -1)
+        {
+            return iIndex;
+        }
+    }
+
     return -1;
 }
 
