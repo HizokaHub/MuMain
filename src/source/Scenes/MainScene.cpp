@@ -19,6 +19,7 @@
 #include "World/MapInfra/MapManager.h"
 #include "World/Moba/MobaBarrier.h"
 #include "World/MuNormal/GroundFire.h"
+#include "World/MuNormal/BossBanner.h"
 #include "World/Moba/MobaLaneWalls.h"
 #include "World/Moba/MobaFog.h"
 #include "World/Moba/MobaBaseAura.h"
@@ -232,6 +233,7 @@ static void UpdateUIAndInput()
     if (MouseY >= (int)(REFERENCE_HEIGHT - 48))
         MouseOnWindow = true;
 
+    World::MuNormal::BossBanner::Update();
     g_pPartyManager->Update();
     g_pNewUISystem->Update();
 

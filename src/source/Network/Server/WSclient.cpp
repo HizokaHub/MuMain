@@ -87,6 +87,7 @@
 #include "MUHelper/MuHelper.h"
 #include "World/Moba/MobaBarrier.h"
 #include "World/MuNormal/GroundFire.h"
+#include "World/MuNormal/BossBanner.h"
 #include "World/Moba/MobaBanner.h"
 #include "World/Moba/MobaRushFx.h"
 #include "World/Moba/MobaReadyCheck.h"
@@ -13712,6 +13713,15 @@ void SendMobaSkillUp(int skillNumber)
     SocketClient->Send(buf, 6);
 }
 
+void SendBossBannerClick()
+{
+    if (SocketClient == nullptr || !SocketClient->IsConnected())
+        return;
+
+    BYTE buf[4] = { 0xC1, 4, 0xD5, 0x43 };
+    SocketClient->Send(buf, 4);
+}
+
 void SendMobaNpcMenuSelect(BYTE menuId, BYTE optionIndex)
 {
     if (SocketClient == nullptr || !SocketClient->IsConnected())
@@ -15431,6 +15441,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x39:
             World::MuNormal::GroundFire::Receive(ReceiveBuffer);
+            break;
+        case 0x43:
+            World::MuNormal::BossBanner::Receive(ReceiveBuffer);
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);

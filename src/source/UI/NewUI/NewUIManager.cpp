@@ -4,6 +4,7 @@
 #include "UI/NewUI/HUD/NewUIMiniMap.h"
 #include "UI/Legacy/UIControls.h"  // CUITextInputBox::GetFocusedPortable (issue #447)
 #include "World/Moba/MobaBanner.h"
+#include "World/MuNormal/BossBanner.h"
 #include "World/Moba/MobaCommander.h"   // RtsView
 #include "UI/NewUI/NPCs/MobaShopPanel.h" // Active: the message windows go behind the open shop
 
@@ -306,6 +307,8 @@ bool SEASON3B::CNewUIManager::Render()
 
     if (!messagesBehind)
         World::Moba::Banner::Render();
+
+    World::MuNormal::BossBanner::Render();
 
     return true;
 }
