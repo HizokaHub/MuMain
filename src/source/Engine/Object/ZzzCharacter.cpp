@@ -256,6 +256,15 @@ static float MobaServerSpeed(const CHARACTER* c)
     return World::Moba::WalkSync::SpeedOf(c->Key, WorldTime);
 }
 
+// MOBA arena: the walking speed the server walks the own hero at (it is higher than the client one while the run boost is on), or 0.
+static float MobaOwnServerSpeed(const CHARACTER* c)
+{
+    if (c != Hero || gMapManager.WorldActive != WD_200_MOBA_ARENA)
+        return 0.f;
+
+    return World::Moba::WalkSync::SpeedOf(c->Key, WorldTime);
+}
+
 void SetPlayerStop(CHARACTER* c)
 {
     c->Run = 0;
@@ -6442,7 +6451,8 @@ float CharacterMoveSpeed(CHARACTER* c)
         Speed = 20;
     }
 
-    return Speed;
+    // MOBA run boost: the own hero never walks slower than the server walks it (see MobaRunBoost on the server).
+    return std::max(Speed, MobaOwnServerSpeed(c));
 }
 
 void MoveCharacterPosition(CHARACTER* c)
