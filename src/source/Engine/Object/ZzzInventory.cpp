@@ -1718,6 +1718,10 @@ void GetItemName(int iType, int iLevel, wchar_t* Text)
             break;
         }
     }
+    else if (iType == ITEM_POTION + 53 && iLevel == 1)
+    {
+        mu_swprintf(Text, L"Amuleto protector");
+    }
     else if (iType == ITEM_FRUITS)
     {
         switch (iLevel)
@@ -2434,6 +2438,12 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
         case 2:mu_swprintf(TextList[TextNum], L"%ls", ChaosEventName[ip->Durability]); break;
         }
     }
+    else if (ip->Type == ITEM_POTION + 53 && Level == 1)
+    {
+        // MU normal: the protective amulet (Selupan).
+        Color = TEXT_COLOR_YELLOW;
+        mu_swprintf(TextList[TextNum], L"Amuleto protector");
+    }
     else if (ip->Type == ITEM_FRUITS && Level == 15)
     {
         // MU normal: the fruit of the boss (Hell Maine).
@@ -2889,6 +2899,13 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
     else if (ip->Type >= ITEM_POTION + 145 && ip->Type <= ITEM_POTION + 150)
     {
         mu_swprintf(TextList[TextNum], I18N::Game::CongratulationsPleaseContactCSTeamAndChangeItToItem);
+        TextListColor[TextNum] = TEXT_COLOR_BLUE;
+        TextBold[TextNum] = false;
+        TextNum++;
+    }
+    else if (ip->Type == ITEM_POTION + 53 && Level == 1)
+    {
+        mu_swprintf(TextList[TextNum], L"Mejoras +10 a +15: si falla, el objeto queda igual");
         TextListColor[TextNum] = TEXT_COLOR_BLUE;
         TextBold[TextNum] = false;
         TextNum++;
@@ -4760,6 +4777,11 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
                 TextNum++;
                 mu_swprintf(TextList[TextNum], I18N::Game::CanEnterTheSundayMap);
             }
+            Success = true;
+        }
+        else if (ip->Type == ITEM_POTION + 53 && Level == 1)
+        {
+            mu_swprintf(TextList[TextNum], L"Se gasta al usarlo; no se junta con el talism\u00E1n");
             Success = true;
         }
         else if (ip->Type == ITEM_POTION + 53)

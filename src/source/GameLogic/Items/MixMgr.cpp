@@ -819,7 +819,8 @@ void CMixRecipes::CalcCharmBonusRate(int iNumMixItems, CMixItem* pMixItems)
     m_wTotalCharmBonus = 0;
     for (int i = 0; i < iNumMixItems; ++i)
     {
-        if (pMixItems[i].m_bIsCharmItem == TRUE) m_wTotalCharmBonus += pMixItems[i].m_iCount;
+        // MU normal: level 1 is the protective amulet, which adds no success rate.
+        if (pMixItems[i].m_bIsCharmItem == TRUE && pMixItems[i].m_iLevel != 1) m_wTotalCharmBonus += pMixItems[i].m_iCount;
     }
 }
 
