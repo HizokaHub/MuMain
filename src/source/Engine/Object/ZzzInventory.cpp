@@ -1727,6 +1727,7 @@ void GetItemName(int iType, int iLevel, wchar_t* Text)
         case 2:mu_swprintf(Text, L"%ls %ls", I18N::Game::AGI, p->Name); break;
         case 3:mu_swprintf(Text, L"%ls %ls", I18N::Game::STR, p->Name); break;
         case 4:mu_swprintf(Text, L"%ls %ls", I18N::Game::Command, p->Name); break;
+        case 15:mu_swprintf(Text, L"Fruta del jefe"); break;
         }
     }
     else if (iType == ITEM_LOCHS_FEATHER)
@@ -2432,6 +2433,12 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
         case 1:mu_swprintf(TextList[TextNum], I18N::Game::Heart); break;
         case 2:mu_swprintf(TextList[TextNum], L"%ls", ChaosEventName[ip->Durability]); break;
         }
+    }
+    else if (ip->Type == ITEM_FRUITS && Level == 15)
+    {
+        // MU normal: the fruit of the boss (Hell Maine).
+        Color = TEXT_COLOR_YELLOW;
+        mu_swprintf(TextList[TextNum], L"Fruta del jefe");
     }
     else if (ip->Type == ITEM_FRUITS)
     {
@@ -4433,6 +4440,15 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
         }
     }
 
+    else if (ip->Type == ITEM_FRUITS && Level == 15)
+    {
+        TextListColor[TextNum] = TEXT_COLOR_WHITE;
+        mu_swprintf(TextList[TextNum], L"+200 puntos a un stat al azar");
+        TextNum++;
+        TextListColor[TextNum] = TEXT_COLOR_WHITE;
+        mu_swprintf(TextList[TextNum], L"Clic derecho para usarla");
+        TextNum++;
+    }
     else if (ip->Type == ITEM_FRUITS)
     {
         TextListColor[TextNum] = TEXT_COLOR_WHITE;

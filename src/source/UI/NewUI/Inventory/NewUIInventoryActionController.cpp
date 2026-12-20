@@ -893,6 +893,13 @@ bool CNewUIInventoryActionController::TryConsumeItem(CNewUIInventoryCtrl* target
         return false;
     }
 
+    // MU normal: the fruit of the boss is used at once, with the equipment on.
+    if (pItem->Type == ITEM_FRUITS && pItem->Level == 15)
+    {
+        SendRequestUse(iIndex, 0);
+        return true;
+    }
+
     if (pItem->Type == ITEM_FRUITS)
     {
         if (CharacterAttribute->Level < 10)

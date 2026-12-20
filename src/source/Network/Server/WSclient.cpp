@@ -10706,7 +10706,11 @@ void ReceiveUseStateItem(const BYTE* ReceiveBuffer)
                 break;
             }
 
-            CharacterAttribute->AddPoint += point;
+            // MU normal: the fruit of the boss gives many more points and doesn't count as the normal fruits.
+            if (point <= 3)
+            {
+                CharacterAttribute->AddPoint += point;
+            }
 
             mu_swprintf(strText, I18N::Game::SFruitStatDPointsHaveBeenS, I18N::Game::Lookup(index), point, I18N::Game::Create);
             SEASON3B::CreateOkMessageBox(strText);
