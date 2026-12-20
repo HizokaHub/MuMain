@@ -120,6 +120,8 @@ namespace
 #include "World/Moba/MobaCommander.h"   // RtsView (the commander's hero is not drawn)
 #include "World/Moba/MobaSummon.h"
 #include "World/Moba/MobaExtraPets.h"
+#include "World/MuNormal/BossFlight.h"
+#include "World/MuNormal/DragonSlayer.h"
 #include "World/Moba/MobaWalkSync.h"
 #include "Render/Models/BoneManager.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
@@ -6697,6 +6699,8 @@ void MoveCharacterClient(CHARACTER* cc)
         MoveMonsterClient(cc, co);
         MoveCharacter(cc, co);
         MoveCharacterVisual(cc, co);
+        World::MuNormal::BossFlight::Apply(cc);
+        World::MuNormal::DragonSlayer::Apply(cc);
 
         battleCastle::MoveBattleCastleMonster(cc, co);
     }

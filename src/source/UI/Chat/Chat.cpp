@@ -48,6 +48,7 @@
 #include "GameLogic/Skills/SkillManager.h"
 #include "World/MapInfra/w_MapHeaders.h"
 #include "GameLogic/Combat/DuelMgr.h"
+#include "World/MuNormal/DragonSlayer.h"
 
 namespace UI::Chat
 {
@@ -188,6 +189,8 @@ void RenderBoolean(int x, int y, CHAT* c)
     POINT RenderPos = { x, y };
     SIZE RenderBoxSize = { c->Width, c->Height };
     int iLineHeight = FontHeight / g_fScreenRate_y;
+
+    World::MuNormal::DragonSlayer::RenderTitle(c->Owner, x, y - iLineHeight, c->Width);
 
     if (IsShopInViewport(c->Owner))
     {
