@@ -249,6 +249,13 @@ void CMixRecipes::AddRecipe(MIX_RECIPE* pMixRecipe)
         m_Recipes.push_back(pMixRecipe);
 }
 
+// MU normal: the talisman of luck gives 15 points, and a combination with it reaches 95 % at most.
+namespace
+{
+    constexpr int MAX_TALISMAN_POINTS = 15;
+    constexpr int MAX_TALISMAN_RATE = 95;
+}
+
 BOOL CMixRecipes::IsMixSource(ITEM* pItem)
 {
     CMixItem mixitem;
@@ -259,7 +266,7 @@ BOOL CMixRecipes::IsMixSource(ITEM* pItem)
     if (IsCharmItem(mixitem))
     {
         if ((GetCurRecipe() == NULL || GetCurRecipe()->m_bCharmOption == 'A')
-            && m_wTotalCharmBonus + mixitem.m_iCount <= 10)
+            && m_wTotalCharmBonus + mixitem.m_iCount <= MAX_TALISMAN_POINTS)
         {
             return TRUE;
         }
@@ -844,6 +851,11 @@ void CMixRecipes::CalcMixRate(int iNumMixItems, CMixItem* pMixItems)
     if (GetCurRecipe()->m_bCharmOption == 'A')
     {
         m_iSuccessRate += m_wTotalCharmBonus;
+    }
+    // MU normal: the talisman of luck reaches 95 % at most.
+    if (m_wTotalCharmBonus > 0 && m_iSuccessRate > MAX_TALISMAN_RATE)
+    {
+        m_iSuccessRate = MAX_TALISMAN_RATE;
     }
     if (m_iSuccessRate > 100)
     {
