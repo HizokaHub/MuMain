@@ -90,6 +90,7 @@
 #include "World/MuNormal/BossFlight.h"
 #include "World/MuNormal/DragonSlayer.h"
 #include "World/MuNormal/BossBanner.h"
+#include "World/MuNormal/BossVault.h"
 #include "World/MuNormal/BossBuff.h"
 #include "World/Moba/MobaBanner.h"
 #include "World/Moba/MobaRushFx.h"
@@ -13729,6 +13730,15 @@ void SendBossBannerClick()
     SocketClient->Send(buf, 4);
 }
 
+void SendBossVaultTake(BYTE index)
+{
+    if (SocketClient == nullptr || !SocketClient->IsConnected())
+        return;
+
+    BYTE buf[5] = { 0xC1, 5, 0xD5, 0x45, index };
+    SocketClient->Send(buf, 5);
+}
+
 void SendMobaNpcMenuSelect(BYTE menuId, BYTE optionIndex)
 {
     if (SocketClient == nullptr || !SocketClient->IsConnected())
@@ -15460,6 +15470,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x44:
             World::MuNormal::BossBuff::Receive(ReceiveBuffer);
+            break;
+        case 0x45:
+            World::MuNormal::BossVault::Receive(ReceiveBuffer);
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);

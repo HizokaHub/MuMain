@@ -171,6 +171,7 @@ void SendMobaFountainKey(bool on);
 // Sends the "+" skill level-up request (C1 06 D5 03 skillNumber-u16-LE).
 void SendMobaSkillUp(int skillNumber);
 void SendBossBannerClick();
+void SendBossVaultTake(BYTE index);
 
 // MOBA channel bar (recall / teleport), pushed by packet C1 D5 09. 0 = none, 1 = recall, 2 = teleport.
 // g_MobaChannelStart/End are WorldTime ms; the bar is shown while WorldTime < g_MobaChannelEnd.
