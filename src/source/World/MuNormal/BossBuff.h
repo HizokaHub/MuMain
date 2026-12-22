@@ -1,13 +1,14 @@
 #pragma once
 
-// MU normal: the defense buff of the Hydra. The server sends the remaining seconds every ten seconds
-// (C1 06 D5 44 seconds, high byte first); its icon stands in the row of the buffs, after the other icons.
+// MU normal: the buffs of the bosses (defense of the Hydra, guild blessing of Erohim). The server sends the
+// remaining seconds every ten seconds (C1 08 D5 44 defense blessing, high byte first); their icons stand in the
+// row of the buffs, after the other icons.
 namespace World::MuNormal::BossBuff
 {
-    // Handles the packet C1 06 D5 44.
+    // Handles the packet C1 len D5 44.
     void Receive(const unsigned char* ReceiveBuffer);
 
-    // Draws the icon at the next free place of the buff row. Does nothing without the buff.
+    // Draws the icons from the next free place of the buff row. Does nothing without buffs.
     void RenderIcon(float x, float y);
 
     // Draws the description while the mouse is on the icon at this place.
