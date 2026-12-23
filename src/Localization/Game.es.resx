@@ -644,7 +644,7 @@
     <comment>legacy_id=157</comment>
   </data>
   <data name="%s Warp scroll" xml:space="preserve">
-    <value>%s Desplazamiento de deformación</value>
+    <value>Pergamino de viaje: %s</value>
     <comment>legacy_id=158</comment>
   </data>
   <data name="Item option info" xml:space="preserve">
@@ -852,7 +852,7 @@
     <comment>legacy_id=210</comment>
   </data>
   <data name="HP: %d / %d" xml:space="preserve">
-    <value>CV: %d / %d</value>
+    <value>Vida: %d / %d</value>
     <comment>legacy_id=211</comment>
   </data>
   <data name="Energy: %d" xml:space="preserve">
@@ -876,7 +876,7 @@
     <comment>legacy_id=216</comment>
   </data>
   <data name="Point: %d" xml:space="preserve">
-    <value>Punto: %d</value>
+    <value>Puntos: %d</value>
     <comment>legacy_id=217</comment>
   </data>
   <data name="Explanation" xml:space="preserve">
@@ -1437,7 +1437,7 @@
     <value>Efectos reducidos</value>
   </data>
   <data name="Close388" xml:space="preserve">
-    <value>Cerca</value>
+    <value>Cerrar</value>
     <comment>legacy_id=388,1002</comment>
   </data>
   <data name="Volume" xml:space="preserve">
@@ -3481,7 +3481,7 @@
     <comment>legacy_id=932</comment>
   </data>
   <data name="Warp Command Window" xml:space="preserve">
-    <value>Ventana de comando de deformación</value>
+    <value>Lista de viaje</value>
     <comment>legacy_id=933</comment>
   </data>
   <data name="Map" xml:space="preserve">
@@ -12881,7 +12881,7 @@
     <comment>legacy_id=3809</comment>
   </data>
   <data name="Level: %u | Resets: %u" xml:space="preserve">
-    <value>Nivel: %u | Restablecimientos: %u</value>
+    <value>Nivel: %u | Reset: %u</value>
     <comment>legacy_id=3810</comment>
   </data>
   <data name="Font" xml:space="preserve">
