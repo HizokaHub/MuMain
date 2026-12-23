@@ -342,7 +342,7 @@ void SEASON3B::CNewUICharacterInfoWindow::RenderTableTexts()
     if (g_MobaLevel > 0)
     {
         // MOBA: the champion level (1..30) and its EXP replace the level-400 character's.
-        mu_swprintf(strLevel, L"Nv campeon %d", g_MobaLevel);
+        mu_swprintf(strLevel, L"Nv campe\u00f3n %d", g_MobaLevel);
         mu_swprintf(strExp, L"EXP: %u / %u", (unsigned)g_MobaExp, (unsigned)g_MobaNextExp);
     }
 

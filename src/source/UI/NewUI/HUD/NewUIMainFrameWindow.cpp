@@ -277,7 +277,7 @@ static void RenderMobaScoreboard()
     g_pRenderText->RenderText((int)(x + w * 0.5f), (int)(y + 8.f), L"MARCADOR  (TAB)", 0, 0, RT3_SORT_CENTER);
 
     g_pRenderText->SetTextColor(180, 200, 220, 255);
-    g_pRenderText->RenderText((int)(x + 14.f), (int)(y + 28.f), L"Campeon", 0, 0, RT3_SORT_LEFT);
+    g_pRenderText->RenderText((int)(x + 14.f), (int)(y + 28.f), L"Campe\u00f3n", 0, 0, RT3_SORT_LEFT);
     g_pRenderText->RenderText((int)(x + 210.f), (int)(y + 28.f), L"Nv", 0, 0, RT3_SORT_LEFT);
     g_pRenderText->RenderText((int)(x + 270.f), (int)(y + 28.f), L"K / D / A", 0, 0, RT3_SORT_LEFT);
 
