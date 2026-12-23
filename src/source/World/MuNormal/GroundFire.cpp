@@ -29,24 +29,29 @@ namespace
 
     constexpr float GROUND_OFFSET = 6.f;      // a little above the floor, so it doesn't flicker into it
     constexpr float TEXTURE_CENTRE = 0.5f;    // the glow texture is sampled at its middle: a flat bright colour
-    constexpr float BURNING_RED = 0.55f;
-    constexpr float BURNING_GREEN = 0.14f;
-    constexpr float BURNING_BLUE = 0.02f;
-    constexpr float WARNING_RED = 0.45f;
-    constexpr float WARNING_GREEN = 0.36f;
-    constexpr float WARNING_BLUE = 0.04f;
-    constexpr float WATER_RED = 0.04f;        // the hit of a burst of the Hydra
-    constexpr float WATER_GREEN = 0.30f;
-    constexpr float WATER_BLUE = 0.60f;
+    // The marks are blended over the floor (not added to it): added light hardly shows on snow or sand.
+    struct Rgb
+    {
+        float red;
+        float green;
+        float blue;
+    };
+
+    constexpr Rgb WARNING_COLOR = { 1.00f, 0.62f, 0.00f };   // announcement: amber
+    constexpr Rgb BURNING_COLOR = { 1.00f, 0.16f, 0.00f };   // fire and hits: red
+    constexpr Rgb WATER_COLOR = { 0.05f, 0.45f, 1.00f };     // the hit of a burst or a ring of ice: blue
+    constexpr Rgb POISON_COLOR = { 0.30f, 0.90f, 0.05f };    // the pools of Selupan: green
+    constexpr float WARNING_ALPHA = 0.40f;
+    constexpr float HIT_ALPHA = 0.50f;
+    constexpr float EDGE_ALPHA = 0.95f;
+    constexpr float EDGE_WIDTH = 9.f;                        // world units, a tile has 100
+    constexpr int MAP_SIZE = 256;
     constexpr int FLAG_BURNING = 1;
     constexpr int FLAG_WATER = 2;
     constexpr int FLAG_POISON = 4;        // the pools of Selupan
 
-    constexpr float POISON_RED = 0.10f;
-    constexpr float POISON_GREEN = 0.45f;
-    constexpr float POISON_BLUE = 0.05f;
-    constexpr float PULSE_BASE = 0.7f;
-    constexpr float PULSE_AMOUNT = 0.3f;
+    constexpr float PULSE_BASE = 0.8f;
+    constexpr float PULSE_AMOUNT = 0.2f;
     constexpr double BURNING_PULSE_SPEED = 0.004;  // radians per millisecond
     constexpr double WARNING_PULSE_SPEED = 0.018;  // the announcement blinks fast
     constexpr int FLAME_EVERY_FRAMES = 3;          // on average one flame per patch this often
@@ -73,41 +78,108 @@ namespace
         return std::hypot(Hero->Object.Position[0] - x, Hero->Object.Position[1] - y) <= DRAW_RANGE;
     }
 
-    void Corner(int tileX, int tileY, float out[3])
+    // One look of the marks: the tiles of it are drawn once, however many squares of the server overlap on them.
+    enum class Kind
     {
-        out[0] = static_cast<float>(tileX) * TERRAIN_SCALE;
-        out[1] = static_cast<float>(tileY) * TERRAIN_SCALE;
-        out[2] = RequestTerrainHeight(out[0], out[1]) + GROUND_OFFSET;
+        Warning,
+        Burning,
+        Water,
+        Poison,
+        PoisonWarning,
+        Count,
+    };
+
+    Kind KindOf(const Patch& patch)
+    {
+        if (patch.poison)
+            return patch.burning ? Kind::Poison : Kind::PoisonWarning;
+        if (!patch.burning)
+            return Kind::Warning;
+        return patch.water ? Kind::Water : Kind::Burning;
     }
 
-    void RenderPatch(const Patch& patch)
+    void Vertex(float x, float y, const Rgb& color, float alpha)
     {
-        const double speed = patch.burning ? BURNING_PULSE_SPEED : WARNING_PULSE_SPEED;
-        const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed + patch.x));
-        const float color[3] = {
-            (patch.poison ? POISON_RED * (patch.burning ? 1.0f : 0.5f) : patch.burning ? (patch.water ? WATER_RED : BURNING_RED) : WARNING_RED) * pulse,
-            (patch.poison ? POISON_GREEN * (patch.burning ? 1.0f : 0.5f) : patch.burning ? (patch.water ? WATER_GREEN : BURNING_GREEN) : WARNING_GREEN) * pulse,
-            (patch.poison ? POISON_BLUE * (patch.burning ? 1.0f : 0.5f) : patch.burning ? (patch.water ? WATER_BLUE : BURNING_BLUE) : WARNING_BLUE) * pulse,
+        const float position[3] = { x, y, RequestTerrainHeight(x, y) + GROUND_OFFSET };
+        IR::TexCoord2f(TEXTURE_CENTRE, TEXTURE_CENTRE);
+        IR::Color4f(color.red, color.green, color.blue, alpha);
+        IR::Vertex3fv(position);
+    }
+
+    void Quad(float left, float bottom, float right, float top, const Rgb& color, float alpha)
+    {
+        IR::Begin(GL_QUADS);
+        Vertex(left, bottom, color, alpha);
+        Vertex(right, bottom, color, alpha);
+        Vertex(right, top, color, alpha);
+        Vertex(left, top, color, alpha);
+        IR::End();
+    }
+
+    void RenderKind(Kind kind, const std::vector<bool>& tiles, const std::vector<int>& used)
+    {
+        const bool isWarning = kind == Kind::Warning || kind == Kind::PoisonWarning;
+        const Rgb color = kind == Kind::Water ? WATER_COLOR
+            : kind == Kind::Burning ? BURNING_COLOR
+            : (kind == Kind::Poison || kind == Kind::PoisonWarning) ? POISON_COLOR
+            : WARNING_COLOR;
+        const double speed = isWarning ? WARNING_PULSE_SPEED : BURNING_PULSE_SPEED;
+        const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed));
+        const float fill = (isWarning ? WARNING_ALPHA : HIT_ALPHA) * pulse;
+        const float edge = EDGE_ALPHA * pulse;
+        const auto isMarked = [&tiles](int x, int y)
+        {
+            return x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && tiles[y * MAP_SIZE + x];
         };
 
-        for (int x = patch.x - patch.radius; x <= patch.x + patch.radius; ++x)
+        for (const int index : used)
         {
-            for (int y = patch.y - patch.radius; y <= patch.y + patch.radius; ++y)
+            const int x = index % MAP_SIZE;
+            const int y = index / MAP_SIZE;
+            const float left = static_cast<float>(x) * TERRAIN_SCALE;
+            const float bottom = static_cast<float>(y) * TERRAIN_SCALE;
+            const float right = left + TERRAIN_SCALE;
+            const float top = bottom + TERRAIN_SCALE;
+            Quad(left, bottom, right, top, color, fill);
+
+            // A frame around the whole area: only on the sides without a marked neighbor.
+            if (!isMarked(x - 1, y))
+                Quad(left, bottom, left + EDGE_WIDTH, top, color, edge);
+            if (!isMarked(x + 1, y))
+                Quad(right - EDGE_WIDTH, bottom, right, top, color, edge);
+            if (!isMarked(x, y - 1))
+                Quad(left, bottom, right, bottom + EDGE_WIDTH, color, edge);
+            if (!isMarked(x, y + 1))
+                Quad(left, top - EDGE_WIDTH, right, top, color, edge);
+        }
+    }
+
+    void RenderPatches()
+    {
+        static std::vector<bool> s_tiles(MAP_SIZE * MAP_SIZE, false);
+        static std::vector<int> s_used;
+        for (int kind = 0; kind < static_cast<int>(Kind::Count); ++kind)
+        {
+            s_used.clear();
+            for (const Patch& patch : s_patches)
             {
-                float corners[4][3];
-                Corner(x, y, corners[0]);
-                Corner(x + 1, y, corners[1]);
-                Corner(x + 1, y + 1, corners[2]);
-                Corner(x, y + 1, corners[3]);
-                IR::Begin(GL_QUADS);
-                for (int i = 0; i < 4; ++i)
+                if (static_cast<int>(KindOf(patch)) != kind || !IsNear(patch))
+                    continue;
+                for (int x = patch.x - patch.radius; x <= patch.x + patch.radius; ++x)
                 {
-                    IR::TexCoord2f(TEXTURE_CENTRE, TEXTURE_CENTRE);
-                    IR::Color3fv(color);
-                    IR::Vertex3fv(corners[i]);
+                    for (int y = patch.y - patch.radius; y <= patch.y + patch.radius; ++y)
+                    {
+                        if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || s_tiles[y * MAP_SIZE + x])
+                            continue;
+                        s_tiles[y * MAP_SIZE + x] = true;
+                        s_used.push_back(y * MAP_SIZE + x);
+                    }
                 }
-                IR::End();
             }
+
+            RenderKind(static_cast<Kind>(kind), s_tiles, s_used);
+            for (const int index : s_used)
+                s_tiles[index] = false;
         }
     }
 
@@ -168,15 +240,11 @@ void Render()
     if (s_patches.empty())
         return;
 
-    EnableAlphaBlend();
+    EnableAlphaTest(false);
     DisableCullFace();
     DisableDepthMask();
     BindTexture(BITMAP_LIGHT);
-    for (const Patch& patch : s_patches)
-    {
-        if (IsNear(patch))
-            RenderPatch(patch);
-    }
+    RenderPatches();
     EnableDepthMask();
     EnableCullFace();
     DisableAlphaBlend();
