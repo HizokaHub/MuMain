@@ -80,7 +80,6 @@ void CUIMapName::InitImgPathMap()
 
     m_mapImgPath[33] = strFolderName + L"aida.tga";
     m_mapImgPath[34] = strFolderName + L"crywolffortress.tga";
-    m_mapImgPath[200] = strFolderName + L"crywolffortress.tga"; // MOBA Arena (Crywolf terrain copy)
 
     m_mapImgPath[36] = strFolderName + L"lostkalima.tga";
     m_mapImgPath[37] = strFolderName + L"kantru.tga";
@@ -142,7 +141,10 @@ void CUIMapName::ShowMapName()
     m_fAlpha = 0.2f;
     m_dwDeltaTickSum = 0;
 
-    if (gMapManager.WorldActive == WD_40AREA_FOR_GM)
+    // The MOBA arena is a copy of the Crywolf terrain: there is no picture with its name, and the one of
+    // Crywolf would be wrong. The top bar and the welcome message already say where the player is.
+    constexpr int MOBA_ARENA_MAP = 200;
+    if (gMapManager.WorldActive == WD_40AREA_FOR_GM || gMapManager.WorldActive == MOBA_ARENA_MAP)
     {
         m_eState = HIDE;
         return;
