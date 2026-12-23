@@ -546,7 +546,8 @@ static void RenderGameWorld(BYTE& byWaterMap, int width, int height)
         RenderEffects();
         RenderBlurs();
         World::Moba::Barrier::Render();
-        World::MuNormal::GroundFire::Render();
+        if (IsWaterTerrain() == false)
+            World::MuNormal::GroundFire::Render();
         World::Moba::LaneWalls::Render();
     }
     CheckSprites();
@@ -579,6 +580,9 @@ static void RenderGameWorld(BYTE& byWaterMap, int width, int height)
         EndOpengl();
         BeginOpengl(0, 0, width, height);
         RenderWaterTerrain();
+        // Over the water: under it the marks of the boss attacks could hardly be seen.
+        if (renderEffects)
+            World::MuNormal::GroundFire::Render();
         // Water maps run a full second pass, so Joints/Effects/Sprites/Particles are each entered
         // twice per frame here. CPU ms accumulates across entries; GPU ms needs FrameProfiler's
         // multi-entry query pairs (GLP-24) to do the same rather than reporting only this one.

@@ -7,6 +7,7 @@
 #include "Render/Textures/ZzzOpenglUtil.h" // BindTexture, Enable/DisableAlphaBlend, rand_fps_check
 #include "Engine/Object/ZzzCharacter.h"    // Hero
 #include "World/MapInfra/MapManager.h"     // gMapManager
+#include "World/GameMaps/GMHellas.h"        // IsWaterTerrain
 
 #include <cmath>
 #include <vector>
@@ -241,12 +242,18 @@ void Render()
         return;
 
     EnableAlphaTest(false);
+    // On the water maps (Atlans, Kalima) the water is drawn before and would hide the marks on the floor.
+    const bool isUnderWater = IsWaterTerrain();
+    if (isUnderWater)
+        DisableDepthTest();
     DisableCullFace();
     DisableDepthMask();
     BindTexture(BITMAP_LIGHT);
     RenderPatches();
     EnableDepthMask();
     EnableCullFace();
+    if (isUnderWater)
+        EnableDepthTest();
     DisableAlphaBlend();
 }
 
