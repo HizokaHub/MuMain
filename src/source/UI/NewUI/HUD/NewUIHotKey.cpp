@@ -2,6 +2,7 @@
 #include "World/Moba/MobaPing.h"
 #include "World/Moba/MobaCommander.h"   // RtsView
 #include "World/Moba/MobaSummon.h"
+#include "World/MuNormal/BossVault.h"
 #include "World/Moba/MobaPuppet.h"
 #include "GameLogic/Commands/ChatCommandCatalog.h"
 #include "I18N/All.h"
@@ -129,6 +130,11 @@ bool SEASON3B::CNewUIHotKey::UpdateKeyEvent()
     if (g_MobaTeleportTargeting && SEASON3B::IsPress(VK_ESCAPE))
     {
         g_MobaTeleportTargeting = false; // cancel the targeting (the server drops it after 15 s)
+        return false;
+    }
+
+    if (SEASON3B::IsPress(VK_ESCAPE) && World::MuNormal::BossVault::Close())
+    {
         return false;
     }
 

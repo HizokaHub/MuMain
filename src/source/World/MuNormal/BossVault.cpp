@@ -266,6 +266,13 @@ void Update()
     Click();
 }
 
+bool Close()
+{
+    const bool wasShown = IsShown();
+    s_shown = false;
+    return wasShown;
+}
+
 void Render()
 {
     if (!IsShown())

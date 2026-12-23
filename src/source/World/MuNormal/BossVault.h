@@ -12,6 +12,9 @@ namespace World::MuNormal::BossVault
     // Once per frame, before the world handles the mouse: keeps clicks on the window away from the world.
     void Update();
 
+    // Closes the window if it is open (the Escape key). True if it was open.
+    bool Close();
+
     // Draws the window over the HUD.
     void Render();
 }
