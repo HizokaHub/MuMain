@@ -90,8 +90,8 @@ namespace GameLogic::Items::MobaShopPrices
                 const wchar_t* format = nullptr;
                 switch (kind)
                 {
-                case 2: format = L"Resistencia a control: -%d%% duracion del control"; break;
-                case 3: format = L"Reduccion de enfriamiento: -%d%%"; break;
+                case 2: format = L"Resistencia a control: -%d%% duraci\u00f3n del control"; break;
+                case 3: format = L"Reducci\u00f3n de enfriamiento: -%d%%"; break;
                 case 4: format = L"Oro por asistencia: +%d%%"; break;
                 case 5: format = L"Oro pasivo: +%d%%"; break;
                 default: continue;
@@ -118,12 +118,12 @@ namespace GameLogic::Items::MobaShopPrices
         {
             switch (kind)
             {
-            case 1: return L"Anti-curacion: los golpes reducen %d%% la curacion del objetivo (3 s)";
-            case 2: return L"Resistencia a control: -%d%% duracion del control";
-            case 3: return L"Reduccion de enfriamiento: -%d%%";
+            case 1: return L"Anti-curaci\u00f3n: los golpes reducen %d%% la curaci\u00f3n del objetivo (3 s)";
+            case 2: return L"Resistencia a control: -%d%% duraci\u00f3n del control";
+            case 3: return L"Reducci\u00f3n de enfriamiento: -%d%%";
             case 4: return L"Oro por asistencia: +%d%%";
             case 5: return L"Oro pasivo: +%d%%";
-            case GAUGE_REGEN_KIND: return L"Regeneracion de AG: +%d%% (teletransporte del Soul Master)";
+            case GAUGE_REGEN_KIND: return L"Regeneraci\u00f3n de AG: +%d%% (teletransporte del Soul Master)";
             default: return nullptr;
             }
         }
@@ -133,15 +133,15 @@ namespace GameLogic::Items::MobaShopPrices
         {
             switch (kind)
             {
-            case 6: return L"Vida maxima: +%d.%d%%";
-            case 7: return L"Durabilidad: -%d.%d%% al dano recibido";
-            case 8: return L"Mana maximo: +%d.%d%%";
-            case 9: return L"Regeneracion de mana: +%d.%d%%";
+            case 6: return L"Vida m\u00e1xima: +%d.%d%%";
+            case 7: return L"Durabilidad: -%d.%d%% al da\u00f1o recibido";
+            case 8: return L"Man\u00e1 m\u00e1ximo: +%d.%d%%";
+            case 9: return L"Regeneraci\u00f3n de man\u00e1: +%d.%d%%";
             case 10: return L"Potencia de habilidades: +%d.%d%%";
-            case 11: return L"Potencia de curacion y escudos: +%d.%d%%";
-            case 12: return L"Probabilidad de critico: +%d.%d%%";
-            case 13: return L"Regeneracion de vida: +%d.%d%% de la vida por segundo";
-            case 15: return L"Reduccion de enfriamiento: -%d.%d%%";
+            case 11: return L"Potencia de curaci\u00f3n y escudos: +%d.%d%%";
+            case 12: return L"Probabilidad de cr\u00edtico: +%d.%d%%";
+            case 13: return L"Regeneraci\u00f3n de vida: +%d.%d%% de la vida por segundo";
+            case 15: return L"Reducci\u00f3n de enfriamiento: -%d.%d%%";
             default: return nullptr;
             }
         }
