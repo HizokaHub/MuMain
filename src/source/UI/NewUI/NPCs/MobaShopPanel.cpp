@@ -55,7 +55,7 @@ namespace
     constexpr int STEP_TITLE_H = 18;
     constexpr int STEP_ROW_H = 32;
     constexpr int STEP_ICON = 24;
-    constexpr int STEP_NAME_CHARS = 11;
+    constexpr int STEP_NAME_CHARS = 20;
 
     // The grid of the pages which are not sets.
     constexpr int GRID_COLUMNS = 6;
