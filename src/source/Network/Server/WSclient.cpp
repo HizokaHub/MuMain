@@ -6211,7 +6211,9 @@ void ReceiveGetItem(std::span<const BYTE> ReceiveBuffer)
 
             int getGold = CharacterMachine->Gold - backupGold;
 
-            if (getGold > 0)
+            // MOBA: the gold comes in every few seconds and its lines would push everything else out of the
+            // chat. The shop shows how much there is.
+            if (getGold > 0 && gMapManager.WorldActive != WD_200_MOBA_ARENA)
             {
                 mu_swprintf(szMessage, L"%d %ls %ls", getGold, I18N::Game::Zen, I18N::Game::Obtained);
                 g_pSystemLogBox->AddText(szMessage, SEASON3B::TYPE_SYSTEM_MESSAGE);
