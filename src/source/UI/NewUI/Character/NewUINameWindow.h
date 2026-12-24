@@ -32,6 +32,7 @@ namespace SEASON3B
 
     private:
         void RenderName();
+        void RenderPlayerNames();
 
         CNewUIManager* m_pNewUIMng;		// UI manager
         POINT m_Pos;					// window position
