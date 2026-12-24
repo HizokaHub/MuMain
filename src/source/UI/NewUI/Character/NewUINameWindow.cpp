@@ -175,7 +175,7 @@ void SEASON3B::CNewUINameWindow::RenderPlayerNames()
     {
         CHARACTER* c = &CharactersClient[i];
         OBJECT* o = &c->Object;
-        if (o->Live && o->Kind == KIND_PLAYER && c != Hero && IsShopTitleVisible(c) == false)
+        if (o->Live && o->Kind == KIND_PLAYER && IsShopTitleVisible(c) == false)
         {
             UI::Chat::CreateChat(c->ID, L"", c);
         }
@@ -184,7 +184,7 @@ void SEASON3B::CNewUINameWindow::RenderPlayerNames()
 
 void SEASON3B::CNewUINameWindow::RenderName()
 {
-    // The names of the other players can always be read, not only under the mouse. Not in the Chaos Castle, where
+    // The names of the players, the own one included, can always be read, not only under the mouse. Not in the Chaos Castle, where
     // nobody knows who is who, nor in a MOBA match, which has its own nameplates. A game master observing sees all.
     if (g_bGMObservation == true || (gMapManager.InChaosCastle() == false && Hero->MobaTeam == 0))
     {
