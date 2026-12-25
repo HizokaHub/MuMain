@@ -93,6 +93,7 @@
 #include "World/MuNormal/BossVault.h"
 #include "World/MuNormal/BossBuff.h"
 #include "World/MuNormal/KundunName.h"
+#include "World/MuNormal/SkillEnergy.h"
 #include "World/Moba/MobaBanner.h"
 #include "World/Moba/MobaRushFx.h"
 #include "World/Moba/MobaReadyCheck.h"
@@ -15479,6 +15480,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x46:
             World::MuNormal::KundunName::Receive(ReceiveBuffer);
+            break;
+        case 0x47:
+            World::MuNormal::SkillEnergy::Receive(ReceiveBuffer);
             break;
         case 0x40:
             World::Moba::Commander::Receive(ReceiveBuffer);

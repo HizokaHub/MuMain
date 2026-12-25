@@ -6,6 +6,7 @@
 #include "Character/CharacterManager.h"
 #include "World/MapInfra/MapManager.h"
 #include "Engine/Object/ZzzCharacter.h"
+#include "World/MuNormal/SkillEnergy.h"
 
 CSkillManager gSkillManager;
 extern bool CheckAttack();
@@ -69,6 +70,13 @@ void CSkillManager::GetSkillInformation(int iType, int iLevel, wchar_t* lpszName
 void CSkillManager::GetSkillInformation_Energy(int iType, int* piEnergy)
 {
     if (!piEnergy) return;
+
+    // MU normal: skills don't ask for energy.
+    if (World::MuNormal::SkillEnergy::IsWaived())
+    {
+        *piEnergy = 0;
+        return;
+    }
 
     SKILL_ATTRIBUTE* p = &SkillAttribute[iType];
 

@@ -2,6 +2,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "World/MuNormal/SkillEnergy.h"
 #include "Engine/Object/ZzzInfomation.h"
 #include "I18N/All.h"
 
@@ -2272,7 +2273,7 @@ bool IsRequireEquipItem(ITEM* pItem)
         return false;
     if (pItem->RequireDexterity - iDecNeedDex > wDexterity)
         return false;
-    if (pItem->RequireEnergy > wEnergy)
+    if (pItem->RequireEnergy > wEnergy && !World::MuNormal::SkillEnergy::IsWaivedForItem(pItem->Type))
         return false;
     if (pItem->RequireVitality > wVitality)
         return false;

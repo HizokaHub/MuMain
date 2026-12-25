@@ -2,6 +2,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "World/MuNormal/SkillEnergy.h"
 #include "UI/Legacy/UIManager.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
 #include "Render/Core/RenderConfig.h"
@@ -5036,7 +5037,7 @@ void RenderItemInfo(int sx, int sy, ITEM* ip, bool Sell, int Inventype, bool bIt
         }
     }
 
-    if (ip->RequireEnergy && bRequireStat)
+    if (ip->RequireEnergy && bRequireStat && !World::MuNormal::SkillEnergy::IsWaivedForItem(ip->Type))
     {
         mu_swprintf(TextList[TextNum], I18N::Game::EnergyRequirementD, ip->RequireEnergy);
 
