@@ -5,6 +5,7 @@
 #include "DefaultCamera.h"
 #include "OrbitalCamera.h"
 #include "MobaCamera.h"
+#include "Camera/CineDirector.h"
 #include "World/Moba/MobaCommander.h"  // RtsView
 #ifdef _EDITOR
 #include "FreeFlyCamera.h"
@@ -79,6 +80,11 @@ bool CameraManager::Update()
         SetCameraMode(CameraMode::Default);
 
     UpdateRtsForcedMode();
+
+    // A film script takes over the view (only with MU_CINE_FILE set).
+    Cine::Shot shot;
+    if (SceneFlag == MAIN_SCENE && m_CurrentMode != CameraMode::Orbital && Cine::Current(shot))
+        SetCameraMode(CameraMode::Orbital);
 
 #ifdef _EDITOR
     if (m_pSpectatedCamera && m_CurrentMode == CameraMode::FreeFly)

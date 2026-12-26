@@ -9,6 +9,7 @@
 #include "MainScene.h"
 #include "SceneCommon.h"
 #include "Camera/CameraUtility.h"
+#include "Camera/CineDirector.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
 #include "Engine/Object/ZzzObject.h"
 #include "Engine/Object/ZzzCharacter.h"
@@ -620,6 +621,12 @@ static void RenderMainSceneUI()
 {
     Input::Selection::SelectObjects();
     BeginBitmap();
+    if (Cine::HideInterface())
+    {
+        EndBitmap();
+        return;
+    }
+
     RenderObjectDescription();
 
     if (g_Camera.TopViewEnable == false)

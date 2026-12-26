@@ -5,6 +5,7 @@
 extern int g_MobaLevel;   // Network/Server/WSclient.h
 #include "OrbitalCamera.h"
 #include "CameraManager.h"
+#include "Camera/CineDirector.h"
 #include "Render/Textures/ZzzOpenglUtil.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include <cmath>
@@ -394,9 +395,20 @@ bool OrbitalCamera::Update()
         ResetForScene(SceneFlag);
     }
 
-    HandleInput();
+    Cine::Shot shot;
+    const bool directed = SceneFlag == MAIN_SCENE && Cine::Current(shot);
+    if (!directed)
+        HandleInput();
 
     UpdateTarget();
+    if (directed)
+    {
+        VectorCopy(shot.focus, m_Target);
+        m_DeltaYaw = shot.yaw;
+        m_DeltaPitch = shot.pitch;
+        m_Input.LastEffectivePitch = shot.pitch;
+        m_Radius = shot.distance;
+    }
 
     // First, let DefaultCamera calculate the base camera position
     // EXCEPT on the first frame after activation - we want to preserve inherited position
@@ -784,7 +796,9 @@ void OrbitalCamera::UpdateConfigForView()
     if (WindowHeight > 0)
     {
         float aspect = (float)WindowWidth / (float)WindowHeight;
-        m_State.FOV = HFovToVFov(m_Config.hFov, aspect);
+        Cine::Shot shot;
+        const float zoom = Cine::Current(shot) ? shot.zoom : 1.0f;
+        m_State.FOV = HFovToVFov(m_Config.hFov * zoom, aspect);
     }
 
     // Keep cull ranges in lockstep with farPlane. Previously objectCullRange was
