@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "World/MuNormal/SkillEnergy.h"
 #include "UI/NewUI/HUD/Skills/SkillTooltipModel.h"
 
 #include "Character/CharacterManager.h"
@@ -635,7 +636,7 @@ void BuildModel(const BuildOptions& options, Model& outModel)
     EmitHeader(outModel, lpszName);
     EmitTopBanners(outModel, SkillType);
     if (options.includeCharacterSpecific) EmitBodyDamage(outModel, SkillType);
-    EmitBodyStats(outModel, SkillType, iDistance, iMana, iSkillMana, SkillAttribute[SkillType].Delay);
+    EmitBodyStats(outModel, SkillType, iDistance, iMana, iSkillMana, World::MuNormal::SkillEnergy::GetSkillDelay(SkillType));
     EmitRequirements(outModel, options, SkillType);
     EmitBottomBanners(outModel, options, SkillType);
     EmitBlueTags(outModel, SkillType);

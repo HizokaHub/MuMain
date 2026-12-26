@@ -2,6 +2,7 @@
 #include "World/MuNormal/SkillEnergy.h"
 
 #include "GameLogic/Skills/SkillManager.h"
+#include "World/MapInfra/MapManager.h"
 
 namespace World::MuNormal::SkillEnergy
 {
@@ -37,6 +38,16 @@ bool IsWaivedForItem(int itemType)
         && ((number >= 7 && number <= 14) || (number >= 16 && number <= 19) || (number >= 21 && number <= 24)
             || number == 35 || (number >= 44 && number <= 48));
     return isOrb || group == ITEM_ETC / MAX_ITEM_INDEX;
+}
+
+int GetSkillDelay(int skillType)
+{
+    // Dragon Slasher and Phoenix Shot, and their master skill versions.
+    const bool isFreed = skillType == 265 || skillType == 270 || skillType == 564 || skillType == 566;
+    if (isFreed && s_waived && gMapManager.WorldActive != WD_200_MOBA_ARENA)
+        return 0;
+
+    return SkillAttribute[skillType].Delay;
 }
 
 }

@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "World/MuNormal/SkillEnergy.h"
 #include "UI/NewUI/NPCs/MobaShopPanel.h"
 #include <algorithm>
 #include "I18N/All.h"
@@ -3722,7 +3723,7 @@ void SEASON3B::CNewUISkillList::RenderSkillDelay(int iIndex, float x, float y, f
             }
         }
 
-        int iSkillMaxDelay = SkillAttribute[iSkillType].Delay;
+        int iSkillMaxDelay = World::MuNormal::SkillEnergy::GetSkillDelay(iSkillType);
 
         auto fPersent = (float)(iSkillDelay / (float)iSkillMaxDelay);
 

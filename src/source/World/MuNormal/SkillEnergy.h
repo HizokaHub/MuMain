@@ -12,4 +12,8 @@ namespace World::MuNormal::SkillEnergy
 
     // Whether this item is an orb or a scroll which teaches a skill, and therefore doesn't ask for energy.
     bool IsWaivedForItem(int itemType);
+
+    // The client side cooldown of a skill, in milliseconds. In MU normal, Dragon Slasher and Phoenix Shot have none;
+    // the MOBA keeps the one of the data files.
+    int GetSkillDelay(int skillType);
 }

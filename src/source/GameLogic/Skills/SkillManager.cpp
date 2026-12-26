@@ -149,7 +149,7 @@ bool CSkillManager::CheckSkillDelay(int SkillIndex)
 {
     int Skill = CharacterAttribute->Skill[SkillIndex];
 
-    int Delay = SkillAttribute[Skill].Delay;
+    int Delay = World::MuNormal::SkillEnergy::GetSkillDelay(Skill);
 
     if (!CheckAttack() && (
         Skill == AT_SKILL_CHAIN_DRIVE ||
