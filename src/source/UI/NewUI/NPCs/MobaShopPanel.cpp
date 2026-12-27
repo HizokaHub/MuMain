@@ -93,7 +93,7 @@ namespace
     constexpr int SET_COL_W = 63;
     constexpr int SET_COL_GAP = 2;
     constexpr int SET_HEADER_H = 42;
-    constexpr int SET_CELL_H = 34;
+    constexpr int SET_CELL_H = 30;   // 5 pieces + the total button must end above the detail strip (STRIP_Y)
     constexpr int SET_NAME_CHARS = 10;
     // The armor piece sits higher in its square than the other pieces (the 3D model has its own anchor): lowered by this much.
     constexpr int SET_ARMOR_SHIFT = 6;
