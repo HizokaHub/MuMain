@@ -9,7 +9,9 @@
 #include "World/MapInfra/MapManager.h"     // gMapManager
 #include "World/GameMaps/GMHellas.h"        // IsWaterTerrain
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 extern double WorldTime;
@@ -67,6 +69,18 @@ namespace
         bool water;
         bool poison;
     };
+
+    // The ring of the Ice Queen is drawn as frost: rounded edges instead of one square per tile, and crystals of ice
+    // where it hits. The server sends the same squares as for the other bosses, so she is recognised by her presence.
+    constexpr Rgb FROST_WARNING_FILL = { 0.05f, 0.48f, 1.00f };
+    constexpr Rgb FROST_HIT_FILL = { 0.02f, 0.34f, 0.95f };
+    constexpr Rgb FROST_GLINT = { 0.82f, 0.97f, 1.00f };
+    constexpr Rgb FROST_WARNING_RIM = { 0.00f, 0.16f, 0.82f };  // dark: a light edge is lost on snow
+    constexpr float FROST_WARNING_ALPHA = 0.58f;
+    constexpr float FROST_HIT_ALPHA = 0.66f;
+    constexpr int FROST_STEPS = 4;                  // pieces per tile and side
+    constexpr float FROST_GRAIN = 38.f;             // world units of one spot of frost
+    constexpr float CRYSTAL_SPACING = 2.0f;         // tiles between two crystals of a hit
 
     std::vector<Patch> s_patches;
     double s_lastReceivedMs = 0.0;
@@ -155,8 +169,207 @@ namespace
         }
     }
 
+    bool IsIceQueenHere()
+    {
+        for (int i = 0; i < MAX_CHARACTERS_CLIENT; ++i)
+        {
+            const CHARACTER& character = CharactersClient[i];
+            if (character.Object.Live && character.MonsterIndex == MONSTER_ICE_QUEEN)
+                return true;
+        }
+
+        return false;
+    }
+
+    float SmoothStep(float from, float to, float value)
+    {
+        const float t = std::fmax(0.f, std::fmin(1.f, (value - from) / (to - from)));
+        return t * t * (3.f - 2.f * t);
+    }
+
+    float Hash(int x, int y)
+    {
+        unsigned int h = static_cast<unsigned int>(x) * 374761393u + static_cast<unsigned int>(y) * 668265263u;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return static_cast<float>((h ^ (h >> 16)) & 1023u) / 1023.f;
+    }
+
+    // Soft spots which stay at their place on the floor, between 0 and 1.
+    float Grain(float x, float y)
+    {
+        const float gx = x / FROST_GRAIN;
+        const float gy = y / FROST_GRAIN;
+        const int ix = static_cast<int>(std::floor(gx));
+        const int iy = static_cast<int>(std::floor(gy));
+        const float fx = SmoothStep(0.f, 1.f, gx - static_cast<float>(ix));
+        const float fy = SmoothStep(0.f, 1.f, gy - static_cast<float>(iy));
+        const float low = Hash(ix, iy) + (Hash(ix + 1, iy) - Hash(ix, iy)) * fx;
+        const float high = Hash(ix, iy + 1) + (Hash(ix + 1, iy + 1) - Hash(ix, iy + 1)) * fx;
+        return low + (high - low) * fy;
+    }
+
+    // How much of the neighborhood of a tile is marked: 0.5 is where the edge runs, so straight edges stay where the
+    // tiles end and the steps of a circle become round.
+    float Coverage(const std::vector<bool>& tiles, int x, int y)
+    {
+        float sum = 0.f;
+        for (int dx = -1; dx <= 1; ++dx)
+        {
+            for (int dy = -1; dy <= 1; ++dy)
+            {
+                const int column = x + dx;
+                const int row = y + dy;
+                if (column >= 0 && row >= 0 && column < MAP_SIZE && row < MAP_SIZE && tiles[row * MAP_SIZE + column])
+                    sum += static_cast<float>((2 - std::abs(dx)) * (2 - std::abs(dy)));
+            }
+        }
+
+        return sum / 16.f;
+    }
+
+    void RenderFrost(bool isWarning, const std::vector<bool>& tiles, const std::vector<int>& used)
+    {
+        if (used.empty())
+            return;
+
+        int minX = MAP_SIZE, minY = MAP_SIZE, maxX = 0, maxY = 0;
+        for (const int index : used)
+        {
+            minX = std::min(minX, index % MAP_SIZE);
+            maxX = std::max(maxX, index % MAP_SIZE);
+            minY = std::min(minY, index / MAP_SIZE);
+            maxY = std::max(maxY, index / MAP_SIZE);
+        }
+
+        // Coverage at the tile centres, with one free tile around.
+        const int width = maxX - minX + 5;
+        const int height = maxY - minY + 5;
+        std::vector<float> field(width * height);
+        for (int x = 0; x < width; ++x)
+        {
+            for (int y = 0; y < height; ++y)
+                field[y * width + x] = Coverage(tiles, minX - 2 + x, minY - 2 + y);
+        }
+
+        const double speed = isWarning ? WARNING_PULSE_SPEED * 0.5 : BURNING_PULSE_SPEED;
+        const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed));
+        const Rgb& fill = isWarning ? FROST_WARNING_FILL : FROST_HIT_FILL;
+        const float fillAlpha = (isWarning ? FROST_WARNING_ALPHA : FROST_HIT_ALPHA) * pulse;
+
+        const int columns = (maxX - minX + 3) * FROST_STEPS;
+        const int rows = (maxY - minY + 3) * FROST_STEPS;
+        struct Point
+        {
+            Rgb color;
+            float alpha;
+        };
+        std::vector<Point> points((columns + 1) * (rows + 1));
+        const float step = TERRAIN_SCALE / FROST_STEPS;
+        const float originX = static_cast<float>(minX - 1) * TERRAIN_SCALE;
+        const float originY = static_cast<float>(minY - 1) * TERRAIN_SCALE;
+        for (int i = 0; i <= columns; ++i)
+        {
+            for (int j = 0; j <= rows; ++j)
+            {
+                // In tile centres of the field, which starts two tiles before the marked ones.
+                const float u = static_cast<float>(i) / FROST_STEPS + 0.5f;
+                const float v = static_cast<float>(j) / FROST_STEPS + 0.5f;
+                const int iu = std::min(static_cast<int>(u), width - 2);
+                const int iv = std::min(static_cast<int>(v), height - 2);
+                const float fu = u - static_cast<float>(iu);
+                const float fv = v - static_cast<float>(iv);
+                const float low = field[iv * width + iu] * (1.f - fu) + field[iv * width + iu + 1] * fu;
+                const float high = field[(iv + 1) * width + iu] * (1.f - fu) + field[(iv + 1) * width + iu + 1] * fu;
+                const float cover = low * (1.f - fv) + high * fv;
+
+                const float x = originX + static_cast<float>(i) * step;
+                const float y = originY + static_cast<float>(j) * step;
+                const float grain = Grain(x, y);
+                const float inside = SmoothStep(0.44f, 0.56f, cover);
+                const float rim = std::fmax(0.f, 1.f - std::fabs(cover - 0.5f) / 0.2f);
+                const float glint = inside * SmoothStep(0.72f, 0.95f, grain) * 0.7f;
+                const Rgb& edge = isWarning ? FROST_WARNING_RIM : FROST_GLINT;
+                const float edgeShare = SmoothStep(0.15f, 0.75f, rim);
+                const auto mix = [=](float base, float light, float border)
+                {
+                    const float spotted = base + (light - base) * glint;
+                    return spotted + (border - spotted) * edgeShare;
+                };
+                Point& point = points[j * (columns + 1) + i];
+                point.color = { mix(fill.red, FROST_GLINT.red, edge.red),
+                    mix(fill.green, FROST_GLINT.green, edge.green),
+                    mix(fill.blue, FROST_GLINT.blue, edge.blue) };
+                point.alpha = std::fmax(inside * fillAlpha * (0.55f + 0.9f * grain), rim * EDGE_ALPHA * pulse);
+            }
+        }
+
+        IR::Begin(GL_QUADS);
+        for (int i = 0; i < columns; ++i)
+        {
+            for (int j = 0; j < rows; ++j)
+            {
+                const int corners[4][2] = { { i, j }, { i + 1, j }, { i + 1, j + 1 }, { i, j + 1 } };
+                bool isVisible = false;
+                for (const auto& corner : corners)
+                    isVisible |= points[corner[1] * (columns + 1) + corner[0]].alpha > 0.01f;
+                if (!isVisible)
+                    continue;
+                for (const auto& corner : corners)
+                {
+                    const Point& point = points[corner[1] * (columns + 1) + corner[0]];
+                    Vertex(originX + static_cast<float>(corner[0]) * step, originY + static_cast<float>(corner[1]) * step, point.color, point.alpha);
+                }
+            }
+        }
+
+        IR::End();
+    }
+
+    // Crystals of ice grow out of the marked floor when the ring hits.
+    void SpawnCrystals()
+    {
+        std::vector<std::pair<float, float>> places;
+        for (const Patch& patch : s_patches)
+        {
+            if (!patch.burning || !patch.water || !IsNear(patch))
+                continue;
+            for (int x = patch.x - patch.radius; x <= patch.x + patch.radius; ++x)
+            {
+                for (int y = patch.y - patch.radius; y <= patch.y + patch.radius; ++y)
+                {
+                    const float tileX = static_cast<float>(x) + 0.5f;
+                    const float tileY = static_cast<float>(y) + 0.5f;
+                    const bool isFree = std::none_of(places.begin(), places.end(), [=](const auto& place)
+                        {
+                            return std::hypot(place.first - tileX, place.second - tileY) < CRYSTAL_SPACING;
+                        });
+                    if (isFree)
+                        places.emplace_back(tileX, tileY);
+                }
+            }
+        }
+
+        for (const auto& place : places)
+        {
+            vec3_t position;
+            position[0] = (place.first + Hash(static_cast<int>(place.second), static_cast<int>(place.first)) * 0.6f - 0.3f) * TERRAIN_SCALE;
+            position[1] = (place.second + Hash(static_cast<int>(place.first), static_cast<int>(place.second)) * 0.6f - 0.3f) * TERRAIN_SCALE;
+            position[2] = RequestTerrainHeight(position[0], position[1]);
+            vec3_t angle = { 0.f, 0.f, static_cast<float>(rand() % 360) };
+            vec3_t light = { 1.f, 1.f, 1.f };
+            CreateEffect(MODEL_ICE, position, angle, light);
+            CreateEffect(MODEL_ICE_SMALL, position, angle, light);
+        }
+    }
+
+    bool HasIceHit()
+    {
+        return std::any_of(s_patches.begin(), s_patches.end(), [](const Patch& patch) { return patch.burning && patch.water; });
+    }
+
     void RenderPatches()
     {
+        const bool isFrost = IsIceQueenHere();
         static std::vector<bool> s_tiles(MAP_SIZE * MAP_SIZE, false);
         static std::vector<int> s_used;
         for (int kind = 0; kind < static_cast<int>(Kind::Count); ++kind)
@@ -178,7 +391,11 @@ namespace
                 }
             }
 
-            RenderKind(static_cast<Kind>(kind), s_tiles, s_used);
+            const auto look = static_cast<Kind>(kind);
+            if (isFrost && (look == Kind::Warning || look == Kind::Water))
+                RenderFrost(look == Kind::Warning, s_tiles, s_used);
+            else
+                RenderKind(look, s_tiles, s_used);
             for (const int index : s_used)
                 s_tiles[index] = false;
         }
@@ -207,6 +424,7 @@ void Receive(const unsigned char* ReceiveBuffer)
     if (length < HEADER_LENGTH + count * PATCH_LENGTH)
         return;
 
+    const bool hadIceHit = HasIceHit();
     s_patches.clear();
     for (int i = 0; i < count; ++i)
     {
@@ -216,6 +434,8 @@ void Receive(const unsigned char* ReceiveBuffer)
 
     s_lastReceivedMs = WorldTime;
     s_world = gMapManager.WorldActive;
+    if (!hadIceHit && HasIceHit() && IsIceQueenHere())
+        SpawnCrystals();
 }
 
 void Update()
