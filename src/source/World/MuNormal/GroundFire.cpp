@@ -40,14 +40,10 @@ namespace
         float blue;
     };
 
-    constexpr Rgb WARNING_COLOR = { 1.00f, 0.62f, 0.00f };   // announcement: amber
-    constexpr Rgb BURNING_COLOR = { 1.00f, 0.16f, 0.00f };   // fire and hits: red
-    constexpr Rgb WATER_COLOR = { 0.05f, 0.45f, 1.00f };     // the hit of a burst or a ring of ice: blue
     constexpr Rgb POISON_COLOR = { 0.30f, 0.90f, 0.05f };    // the pools of Selupan: green
     constexpr float WARNING_ALPHA = 0.40f;
     constexpr float HIT_ALPHA = 0.50f;
     constexpr float EDGE_ALPHA = 0.95f;
-    constexpr float EDGE_WIDTH = 9.f;                        // world units, a tile has 100
     constexpr int MAP_SIZE = 256;
     constexpr int FLAG_BURNING = 1;
     constexpr int FLAG_WATER = 2;
@@ -78,6 +74,7 @@ namespace
     constexpr Rgb FROST_WARNING_RIM = { 0.00f, 0.16f, 0.82f };  // dark: a light edge is lost on snow
     constexpr float FROST_WARNING_ALPHA = 0.58f;
     constexpr float FROST_HIT_ALPHA = 0.66f;
+    constexpr float MARKED_COVERAGE = 0.66f;
     constexpr int FROST_STEPS = 4;                  // pieces per tile and side
     constexpr float FROST_GRAIN = 38.f;             // world units of one spot of frost
     // The fire of the Balrog is drawn the same way, as embers which crawl over the floor.
@@ -90,6 +87,8 @@ namespace
     constexpr float EMBER_WARNING_ALPHA = 0.46f;
     constexpr float EMBER_HIT_ALPHA = 0.66f;
     constexpr double EMBER_CRAWL = 0.035;           // world units per millisecond
+    constexpr Rgb POISON_RIM = { 0.75f, 1.00f, 0.35f };
+    constexpr Rgb POISON_WARNING_RIM = { 0.05f, 0.45f, 0.00f };
     constexpr float CRYSTAL_SPACING = 2.0f;         // tiles between two crystals of a hit
 
     std::vector<Patch> s_patches;
@@ -129,54 +128,6 @@ namespace
         IR::TexCoord2f(TEXTURE_CENTRE, TEXTURE_CENTRE);
         IR::Color4f(color.red, color.green, color.blue, alpha);
         IR::Vertex3fv(position);
-    }
-
-    void Quad(float left, float bottom, float right, float top, const Rgb& color, float alpha)
-    {
-        IR::Begin(GL_QUADS);
-        Vertex(left, bottom, color, alpha);
-        Vertex(right, bottom, color, alpha);
-        Vertex(right, top, color, alpha);
-        Vertex(left, top, color, alpha);
-        IR::End();
-    }
-
-    void RenderKind(Kind kind, const std::vector<bool>& tiles, const std::vector<int>& used)
-    {
-        const bool isWarning = kind == Kind::Warning || kind == Kind::PoisonWarning;
-        const Rgb color = kind == Kind::Water ? WATER_COLOR
-            : kind == Kind::Burning ? BURNING_COLOR
-            : (kind == Kind::Poison || kind == Kind::PoisonWarning) ? POISON_COLOR
-            : WARNING_COLOR;
-        const double speed = isWarning ? WARNING_PULSE_SPEED : BURNING_PULSE_SPEED;
-        const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed));
-        const float fill = (isWarning ? WARNING_ALPHA : HIT_ALPHA) * pulse;
-        const float edge = EDGE_ALPHA * pulse;
-        const auto isMarked = [&tiles](int x, int y)
-        {
-            return x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && tiles[y * MAP_SIZE + x];
-        };
-
-        for (const int index : used)
-        {
-            const int x = index % MAP_SIZE;
-            const int y = index / MAP_SIZE;
-            const float left = static_cast<float>(x) * TERRAIN_SCALE;
-            const float bottom = static_cast<float>(y) * TERRAIN_SCALE;
-            const float right = left + TERRAIN_SCALE;
-            const float top = bottom + TERRAIN_SCALE;
-            Quad(left, bottom, right, top, color, fill);
-
-            // A frame around the whole area: only on the sides without a marked neighbor.
-            if (!isMarked(x - 1, y))
-                Quad(left, bottom, left + EDGE_WIDTH, top, color, edge);
-            if (!isMarked(x + 1, y))
-                Quad(right - EDGE_WIDTH, bottom, right, top, color, edge);
-            if (!isMarked(x, y - 1))
-                Quad(left, bottom, right, bottom + EDGE_WIDTH, color, edge);
-            if (!isMarked(x, y + 1))
-                Quad(left, top - EDGE_WIDTH, right, top, color, edge);
-        }
     }
 
     bool IsMonsterHere(int monster)
@@ -244,7 +195,10 @@ namespace
             }
         }
 
-        return sum / 16.f;
+        const float cover = sum / 16.f;
+        // A marked tile stays inside, or a line of one tile would fade away.
+        const bool isOwn = x >= 0 && y >= 0 && x < MAP_SIZE && y < MAP_SIZE && tiles[y * MAP_SIZE + x];
+        return isOwn ? std::fmax(cover, MARKED_COVERAGE) : cover;
     }
 
     void RenderSmooth(const Look& look, bool isWarning, const std::vector<bool>& tiles, const std::vector<int>& used)
@@ -387,10 +341,29 @@ namespace
         return std::any_of(s_patches.begin(), s_patches.end(), [](const Patch& patch) { return patch.burning && patch.water; });
     }
 
+    // What an area looks like: frost around the Ice Queen, otherwise by what it is.
+    Look LookOf(Kind kind, bool isFrost, float crawl)
+    {
+        switch (kind)
+        {
+        case Kind::Warning:
+            if (isFrost)
+                return { FROST_WARNING_FILL, FROST_WARNING_RIM, FROST_GLINT, FROST_WARNING_ALPHA, 0.f };
+            return { EMBER_WARNING_FILL, EMBER_WARNING_RIM, EMBER_WARNING_GLINT, EMBER_WARNING_ALPHA, crawl };
+        case Kind::Water:
+            return { FROST_HIT_FILL, FROST_GLINT, FROST_GLINT, FROST_HIT_ALPHA, 0.f };
+        case Kind::Poison:
+            return { POISON_COLOR, POISON_RIM, POISON_RIM, HIT_ALPHA, crawl * 0.3f };
+        case Kind::PoisonWarning:
+            return { POISON_COLOR, POISON_WARNING_RIM, POISON_RIM, WARNING_ALPHA, 0.f };
+        default:
+            return { EMBER_HIT_FILL, EMBER_HIT_RIM, EMBER_HIT_GLINT, EMBER_HIT_ALPHA, crawl };
+        }
+    }
+
     void RenderPatches()
     {
         const bool isFrost = IsMonsterHere(MONSTER_ICE_QUEEN);
-        const bool isEmber = !isFrost && IsMonsterHere(MONSTER_BALROG);
         const float crawl = static_cast<float>(std::fmod(WorldTime * EMBER_CRAWL, 100000.0));
         static std::vector<bool> s_tiles(MAP_SIZE * MAP_SIZE, false);
         static std::vector<int> s_used;
@@ -414,16 +387,8 @@ namespace
             }
 
             const auto type = static_cast<Kind>(kind);
-            if (isFrost && type == Kind::Warning)
-                RenderSmooth({ FROST_WARNING_FILL, FROST_WARNING_RIM, FROST_GLINT, FROST_WARNING_ALPHA, 0.f }, true, s_tiles, s_used);
-            else if (isFrost && type == Kind::Water)
-                RenderSmooth({ FROST_HIT_FILL, FROST_GLINT, FROST_GLINT, FROST_HIT_ALPHA, 0.f }, false, s_tiles, s_used);
-            else if (isEmber && type == Kind::Warning)
-                RenderSmooth({ EMBER_WARNING_FILL, EMBER_WARNING_RIM, EMBER_WARNING_GLINT, EMBER_WARNING_ALPHA, crawl }, true, s_tiles, s_used);
-            else if (isEmber && type == Kind::Burning)
-                RenderSmooth({ EMBER_HIT_FILL, EMBER_HIT_RIM, EMBER_HIT_GLINT, EMBER_HIT_ALPHA, crawl }, false, s_tiles, s_used);
-            else
-                RenderKind(type, s_tiles, s_used);
+            const bool isWarning = type == Kind::Warning || type == Kind::PoisonWarning;
+            RenderSmooth(LookOf(type, isFrost, crawl), isWarning, s_tiles, s_used);
             for (const int index : s_used)
                 s_tiles[index] = false;
         }
