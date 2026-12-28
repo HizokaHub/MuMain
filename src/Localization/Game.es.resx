@@ -1597,7 +1597,7 @@
     <comment>legacy_id=427</comment>
   </data>
   <data name="Please enter your WEBZEN.COM password." xml:space="preserve">
-    <value>Por favor ingrese su contraseña de WEBZEN.COM.</value>
+    <value>Escribe la contraseña de tu cuenta.</value>
     <comment>legacy_id=428,444,1713</comment>
   </data>
   <data name="You have received an offer to join a guild." xml:space="preserve">
@@ -2613,7 +2613,7 @@
     <comment>legacy_id=690</comment>
   </data>
   <data name="Enter your WEBZEN.COM password." xml:space="preserve">
-    <value>Ingrese su contraseña de WEBZEN.COM.</value>
+    <value>Escribe la contraseña de tu cuenta.</value>
     <comment>legacy_id=691</comment>
   </data>
   <data name="Unlock Vault" xml:space="preserve">
@@ -4837,7 +4837,7 @@
     <comment>legacy_id=1300,1745</comment>
   </data>
   <data name="Assist. M." xml:space="preserve">
-    <value>Asistir. METRO.</value>
+    <value>Asistente</value>
     <comment>legacy_id=1301</comment>
   </data>
   <data name="Battle M." xml:space="preserve">
@@ -4861,11 +4861,11 @@
     <comment>legacy_id=1307</comment>
   </data>
   <data name="Dissolve" xml:space="preserve">
-    <value>Disolver</value>
+    <value>Quitar rango</value>
     <comment>legacy_id=1308</comment>
   </data>
   <data name="Release" xml:space="preserve">
-    <value>Liberar</value>
+    <value>Expulsar</value>
     <comment>legacy_id=1309</comment>
   </data>
   <data name="Guild member: %d" xml:space="preserve">
@@ -5093,15 +5093,15 @@
     <comment>legacy_id=1366</comment>
   </data>
   <data name="Character '%s'" xml:space="preserve">
-    <value>Carácter '%s'</value>
+    <value>Personaje '%s'</value>
     <comment>legacy_id=1367</comment>
   </data>
   <data name="Would you like to cancel the ranking?" xml:space="preserve">
-    <value>¿Quieres cancelar la clasificación?</value>
+    <value>¿Quieres quitarle el rango?</value>
     <comment>legacy_id=1368</comment>
   </data>
   <data name="Would you like to release?" xml:space="preserve">
-    <value>¿Quieres liberar?</value>
+    <value>¿Quieres expulsarlo?</value>
     <comment>legacy_id=1369</comment>
   </data>
   <data name="To change the guild mark" xml:space="preserve">
@@ -5525,7 +5525,7 @@
     <comment>legacy_id=1485</comment>
   </data>
   <data name="Character %s is" xml:space="preserve">
-    <value>El carácter %s es</value>
+    <value>El personaje %s es</value>
     <comment>legacy_id=1486</comment>
   </data>
   <data name="Character is" xml:space="preserve">

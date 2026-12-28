@@ -547,7 +547,7 @@ void SEASON3B::CNewUIGuildInfoWindow::Render_Text()
         }
 
         mu_swprintf(Text, I18N::Game::GuildAnnouncement);
-        RenderText(Text, m_Pos.x + 22, m_Pos.y + 249, 40, 0, _ARGB(255, 255, 185, 1), 0x00000000, RT3_SORT_CENTER);
+        RenderText(Text, m_Pos.x + 13, m_Pos.y + 249, 58, 0, _ARGB(255, 255, 185, 1), 0x00000000, RT3_SORT_CENTER);
 
         m_GuildNotice.SetSize(160, 80);
         m_GuildNotice.SetPosition(m_Pos.x + 15, m_Pos.y + 264 + m_GuildNotice.GetHeight());
@@ -555,7 +555,7 @@ void SEASON3B::CNewUIGuildInfoWindow::Render_Text()
 
         int Nm_Loc = m_Pos.y + 169;
         mu_swprintf(Text, L"%ls :", I18N::Game::GuildCreationDate);
-        RenderText(Text, m_Pos.x + 22, Nm_Loc, 40, 0, 0xFFFFFFFF, 0x00000000, RT3_SORT_LEFT);
+        RenderText(Text, m_Pos.x + 22, Nm_Loc, 160, 0, 0xFFFFFFFF, 0x00000000, RT3_SORT_LEFT);
         Nm_Loc += 13;
 
         mu_swprintf(Text, I18N::Game::GuildScoreD, GuildTotalScore);

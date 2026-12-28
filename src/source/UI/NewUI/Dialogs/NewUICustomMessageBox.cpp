@@ -7134,7 +7134,7 @@ bool SEASON3B::CGuildBreakPasswordMsgBoxLayout::SetLayout()
 
     int _temp = (g_iLengthAuthorityCode / 10) <= 0 ? 1 : (g_iLengthAuthorityCode / 10);
     int _width = INPUTBOX_WIDTH * _temp;
-    if (false == pMsgBox->Create(MSGBOX_COMMON_TYPE_OKCANCEL, INPUTBOX_TYPE_NUMBER, _width, INPUTBOX_HEIGHT, g_iLengthAuthorityCode, true))
+    if (false == pMsgBox->Create(MSGBOX_COMMON_TYPE_OKCANCEL, INPUTBOX_TYPE_TEXT, _width, INPUTBOX_HEIGHT, g_iLengthAuthorityCode, true))
         return false;
 
     pMsgBox->SetInputBoxOption(UIOPTION_PAINTBACK);
