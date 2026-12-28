@@ -174,7 +174,7 @@ namespace
     {
         wchar_t line[96] = {};
         const int seconds = static_cast<int>(std::ceil(Results::RemainingMs() / MS_PER_SECOND));
-        swprintf(line, std::size(line), L"Volver\u00e1s a Lorencia autom\u00e1ticamente en %d s", seconds);
+        swprintf(line, std::size(line), L"Volver\u00e1s autom\u00e1ticamente en %d s", seconds);
         Draw::PutTextCentered(Draw::Body(), PANEL_X, PANEL_Y + PANEL_H - HINT_BOTTOM_MARGIN - ROW_H + TEXT_DY, PANEL_W, line, 127, 138, 160);
     }
 }
@@ -199,7 +199,7 @@ bool CMobaResultsWindow::Render()
     RenderTable(state, true);
     EndRenderColor();
 
-    Draw::Button(ReturnButton(), L"VOLVER A LORENCIA", true);
+    Draw::Button(ReturnButton(), L"SALIR DE LA PARTIDA", true);
     RenderTitle(state);
     RenderHeaderTexts();
     RenderTable(state, false);

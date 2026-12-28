@@ -14159,6 +14159,8 @@ static void ReceiveMobaResults(std::span<const BYTE> packet)
         state.rows.push_back(std::move(row));
     }
 
+    // The golden end-of-match banner would be drawn over the table, which already says who won.
+    UI::Notices::Clear();
     World::Moba::Results::Show(std::move(state), secondsToReturn);
 }
 
