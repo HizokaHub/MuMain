@@ -80,6 +80,16 @@ namespace
     constexpr float FROST_HIT_ALPHA = 0.66f;
     constexpr int FROST_STEPS = 4;                  // pieces per tile and side
     constexpr float FROST_GRAIN = 38.f;             // world units of one spot of frost
+    // The fire of the Balrog is drawn the same way, as embers which crawl over the floor.
+    constexpr Rgb EMBER_WARNING_FILL = { 1.00f, 0.55f, 0.00f };
+    constexpr Rgb EMBER_WARNING_RIM = { 0.85f, 0.22f, 0.00f };
+    constexpr Rgb EMBER_WARNING_GLINT = { 1.00f, 0.90f, 0.25f };
+    constexpr Rgb EMBER_HIT_FILL = { 0.55f, 0.03f, 0.00f };
+    constexpr Rgb EMBER_HIT_RIM = { 1.00f, 0.45f, 0.00f };
+    constexpr Rgb EMBER_HIT_GLINT = { 1.00f, 0.70f, 0.05f };
+    constexpr float EMBER_WARNING_ALPHA = 0.46f;
+    constexpr float EMBER_HIT_ALPHA = 0.66f;
+    constexpr double EMBER_CRAWL = 0.035;           // world units per millisecond
     constexpr float CRYSTAL_SPACING = 2.0f;         // tiles between two crystals of a hit
 
     std::vector<Patch> s_patches;
@@ -169,17 +179,27 @@ namespace
         }
     }
 
-    bool IsIceQueenHere()
+    bool IsMonsterHere(int monster)
     {
         for (int i = 0; i < MAX_CHARACTERS_CLIENT; ++i)
         {
             const CHARACTER& character = CharactersClient[i];
-            if (character.Object.Live && character.MonsterIndex == MONSTER_ICE_QUEEN)
+            if (character.Object.Live && character.MonsterIndex == monster)
                 return true;
         }
 
         return false;
     }
+
+    // The colors of one smooth area.
+    struct Look
+    {
+        Rgb fill;
+        Rgb rim;
+        Rgb glint;
+        float alpha;
+        float drift;    // how far the grain has crawled
+    };
 
     float SmoothStep(float from, float to, float value)
     {
@@ -227,7 +247,7 @@ namespace
         return sum / 16.f;
     }
 
-    void RenderFrost(bool isWarning, const std::vector<bool>& tiles, const std::vector<int>& used)
+    void RenderSmooth(const Look& look, bool isWarning, const std::vector<bool>& tiles, const std::vector<int>& used)
     {
         if (used.empty())
             return;
@@ -253,8 +273,8 @@ namespace
 
         const double speed = isWarning ? WARNING_PULSE_SPEED * 0.5 : BURNING_PULSE_SPEED;
         const float pulse = PULSE_BASE + PULSE_AMOUNT * static_cast<float>(std::sin(WorldTime * speed));
-        const Rgb& fill = isWarning ? FROST_WARNING_FILL : FROST_HIT_FILL;
-        const float fillAlpha = (isWarning ? FROST_WARNING_ALPHA : FROST_HIT_ALPHA) * pulse;
+        const Rgb& fill = look.fill;
+        const float fillAlpha = look.alpha * pulse;
 
         const int columns = (maxX - minX + 3) * FROST_STEPS;
         const int rows = (maxY - minY + 3) * FROST_STEPS;
@@ -284,11 +304,11 @@ namespace
 
                 const float x = originX + static_cast<float>(i) * step;
                 const float y = originY + static_cast<float>(j) * step;
-                const float grain = Grain(x, y);
+                const float grain = Grain(x + look.drift, y + look.drift * 0.6f);
                 const float inside = SmoothStep(0.44f, 0.56f, cover);
                 const float rim = std::fmax(0.f, 1.f - std::fabs(cover - 0.5f) / 0.2f);
                 const float glint = inside * SmoothStep(0.72f, 0.95f, grain) * 0.7f;
-                const Rgb& edge = isWarning ? FROST_WARNING_RIM : FROST_GLINT;
+                const Rgb& edge = look.rim;
                 const float edgeShare = SmoothStep(0.15f, 0.75f, rim);
                 const auto mix = [=](float base, float light, float border)
                 {
@@ -296,9 +316,9 @@ namespace
                     return spotted + (border - spotted) * edgeShare;
                 };
                 Point& point = points[j * (columns + 1) + i];
-                point.color = { mix(fill.red, FROST_GLINT.red, edge.red),
-                    mix(fill.green, FROST_GLINT.green, edge.green),
-                    mix(fill.blue, FROST_GLINT.blue, edge.blue) };
+                point.color = { mix(fill.red, look.glint.red, edge.red),
+                    mix(fill.green, look.glint.green, edge.green),
+                    mix(fill.blue, look.glint.blue, edge.blue) };
                 point.alpha = std::fmax(inside * fillAlpha * (0.55f + 0.9f * grain), rim * EDGE_ALPHA * pulse);
             }
         }
@@ -369,7 +389,9 @@ namespace
 
     void RenderPatches()
     {
-        const bool isFrost = IsIceQueenHere();
+        const bool isFrost = IsMonsterHere(MONSTER_ICE_QUEEN);
+        const bool isEmber = !isFrost && IsMonsterHere(MONSTER_BALROG);
+        const float crawl = static_cast<float>(std::fmod(WorldTime * EMBER_CRAWL, 100000.0));
         static std::vector<bool> s_tiles(MAP_SIZE * MAP_SIZE, false);
         static std::vector<int> s_used;
         for (int kind = 0; kind < static_cast<int>(Kind::Count); ++kind)
@@ -391,11 +413,17 @@ namespace
                 }
             }
 
-            const auto look = static_cast<Kind>(kind);
-            if (isFrost && (look == Kind::Warning || look == Kind::Water))
-                RenderFrost(look == Kind::Warning, s_tiles, s_used);
+            const auto type = static_cast<Kind>(kind);
+            if (isFrost && type == Kind::Warning)
+                RenderSmooth({ FROST_WARNING_FILL, FROST_WARNING_RIM, FROST_GLINT, FROST_WARNING_ALPHA, 0.f }, true, s_tiles, s_used);
+            else if (isFrost && type == Kind::Water)
+                RenderSmooth({ FROST_HIT_FILL, FROST_GLINT, FROST_GLINT, FROST_HIT_ALPHA, 0.f }, false, s_tiles, s_used);
+            else if (isEmber && type == Kind::Warning)
+                RenderSmooth({ EMBER_WARNING_FILL, EMBER_WARNING_RIM, EMBER_WARNING_GLINT, EMBER_WARNING_ALPHA, crawl }, true, s_tiles, s_used);
+            else if (isEmber && type == Kind::Burning)
+                RenderSmooth({ EMBER_HIT_FILL, EMBER_HIT_RIM, EMBER_HIT_GLINT, EMBER_HIT_ALPHA, crawl }, false, s_tiles, s_used);
             else
-                RenderKind(look, s_tiles, s_used);
+                RenderKind(type, s_tiles, s_used);
             for (const int index : s_used)
                 s_tiles[index] = false;
         }
@@ -434,7 +462,7 @@ void Receive(const unsigned char* ReceiveBuffer)
 
     s_lastReceivedMs = WorldTime;
     s_world = gMapManager.WorldActive;
-    if (!hadIceHit && HasIceHit() && IsIceQueenHere())
+    if (!hadIceHit && HasIceHit() && IsMonsterHere(MONSTER_ICE_QUEEN))
         SpawnCrystals();
 }
 
