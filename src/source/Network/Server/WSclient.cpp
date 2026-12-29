@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "World/Moba/MobaMapVariant.h"
 #include "Audio/SoundOriginScope.h"
 #include "UI/Chat/Chat.h"
 #include <memory>
@@ -1104,7 +1105,8 @@ BOOL ReceiveJoinMapServer(std::span<const BYTE> ReceiveBuffer)
     CharacterAttribute->MaxAttackSpeed = Data->MaxAttackSpeed;
     CharacterMachine->Gold = Data->Gold;
 
-    gMapManager.WorldActive = Data->Map;
+    bool arenaChanged = false;
+    gMapManager.WorldActive = World::Moba::EnterServerMap(Data->Map, arenaChanged);
     gMapManager.LoadWorld(gMapManager.WorldActive);
 
     if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)
@@ -1342,11 +1344,13 @@ void ReceiveRevival(const BYTE* ReceiveBuffer)
         }
     }
 
-    if (gMapManager.WorldActive != Data->Map)
+    bool arenaChanged = false;
+    const int world = World::Moba::EnterServerMap(Data->Map, arenaChanged);
+    if (gMapManager.WorldActive != world || arenaChanged)
     {
         int OldWorld = gMapManager.WorldActive;
 
-        gMapManager.WorldActive = Data->Map;
+        gMapManager.WorldActive = world;
         gMapManager.LoadWorld(gMapManager.WorldActive);
 
         if ((gMapManager.InChaosCastle(OldWorld) == true && OldWorld != gMapManager.WorldActive)
@@ -2211,11 +2215,13 @@ BOOL ReceiveTeleport(const BYTE* ReceiveBuffer, BOOL bEncrypted)
         ClearItems();
         ClearCharacters(HeroKey);
         RemoveAllShopTitleExceptHero();
-        if (gMapManager.WorldActive != Data->Map)
+        bool arenaChanged = false;
+        const int world = World::Moba::EnterServerMap(Data->Map, arenaChanged);
+        if (gMapManager.WorldActive != world || arenaChanged)
         {
             int OldWorld = gMapManager.WorldActive;
 
-            gMapManager.WorldActive = Data->Map;
+            gMapManager.WorldActive = world;
             gMapManager.LoadWorld(gMapManager.WorldActive);
 
             if (gMapManager.WorldActive == WD_34CRYWOLF_1ST)

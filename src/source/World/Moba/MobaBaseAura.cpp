@@ -20,10 +20,9 @@ namespace
 {
     struct Centre { int x; int y; };
 
-    const Centre CENTRES[] = {
-        { World::Moba::IsEclipseMap() ? 128 : 118, 13 },
-        { World::Moba::IsEclipseMap() ? 128 : 118, World::Moba::IsEclipseMap() ? 242 : 244 },
-    };  // the blue and the red vendor
+    // The blue and the red vendor of each arena.
+    const Centre CLASSIC_CENTRES[] = { { 118, 13 }, { 118, 244 } };
+    const Centre ECLIPSE_CENTRES[] = { { 128, 13 }, { 128, 242 } };
     constexpr float FLOOR_RADIUS_TILES = 4.75f;                  // same as CASILLAS_DE_RADIO in tools/generar_piso_base_moba.py
     constexpr float TILE_CENTRE = 0.5f;
     constexpr float TWO_PI = 6.2831853f;
@@ -171,7 +170,7 @@ void RenderFloor()
     if (gMapManager.WorldActive != WD_200_MOBA_ARENA || !EnsureTextures())
         return;
 
-    for (const Centre& centre : CENTRES)
+    for (const Centre& centre : World::Moba::IsEclipseMap() ? ECLIPSE_CENTRES : CLASSIC_CENTRES)
     {
         const float cx = (static_cast<float>(centre.x) + TILE_CENTRE) * TERRAIN_SCALE;
         const float cy = (static_cast<float>(centre.y) + TILE_CENTRE) * TERRAIN_SCALE;

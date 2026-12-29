@@ -18,7 +18,7 @@
 #include <cmath>
 
 extern const int g_MobaTotemCount;
-extern const int g_MobaTotems[][3];   // MapManager.cpp: tile x, tile y, colour (1 blue, 2 green, 3 red, 4 yellow)
+extern int g_MobaTotems[][3];   // MapManager.cpp: tile x, tile y, colour (1 blue, 2 green, 3 red, 4 yellow)
 
 namespace UI::Minimap::MobaMarkers
 {

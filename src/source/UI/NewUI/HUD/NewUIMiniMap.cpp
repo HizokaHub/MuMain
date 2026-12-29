@@ -461,7 +461,7 @@ namespace
     // The formats which play the middle lane only (1v1, ARAM; the server walls the side lanes off) show just that lane: the
     // window of the art is a narrow strip around the lane (tile X = 118), drawn this many times wider than it really is.
     constexpr float MID_ONLY_STRETCH = 5.f;
-    const float MID_LANE_CENTER_V = (World::Moba::IsEclipseMap() ? 128.5f : 118.5f) / 256.f;   // v = tile X / 256
+    float MidLaneCentreV() { return (World::Moba::IsEclipseMap() ? 128.5f : 118.5f) / 256.f; }   // v = tile X / 256
 
     float MidOnlyStretch()
     {
@@ -541,7 +541,7 @@ namespace
         const float vScale = MidOnlyStretch();
         const float half = 0.5f / zoom;
         const float halfV = 0.5f / (zoom * vScale);
-        const float heroV = vScale > 1.f ? MID_LANE_CENTER_V : Hero->Object.Position[0] / (256.f * TERRAIN_SCALE);
+        const float heroV = vScale > 1.f ? MidLaneCentreV() : Hero->Object.Position[0] / (256.f * TERRAIN_SCALE);
         const float cu = std::clamp(Hero->Object.Position[1] / (256.f * TERRAIN_SCALE), half, 1.f - half);   // u = tile Y
         const float cv = std::clamp(heroV, halfV, 1.f - halfV);   // v = tile X
         const float rad = 90.f * 3.14159265f / 180.f;
@@ -582,6 +582,7 @@ namespace
         unsigned int h = 2166136261u;
         for (int i = 0; i < N * N; ++i)
             h = (h ^ (unsigned int)(TerrainWall[i] & TW_NOMOVE)) * 16777619u;
+        h = (h ^ World::Moba::ArenaGeneration()) * 16777619u;
 
         if (g_blockedTex.IsValid() && h == g_blockedHash)
             return true;
@@ -675,6 +676,14 @@ namespace
         int aw = 0, ah = 0;
         // The arena's own art (ground + the real roads) when the file exists; otherwise the Crywolf art, filtered.
         static int ownArtState = 0;   // 0 not tried, 1 loaded, 2 missing
+        static unsigned int artArena = 0;
+        if (artArena != World::Moba::ArenaGeneration())
+        {
+            artArena = World::Moba::ArenaGeneration();
+            if (ownArtState == 1)
+                DeleteBitmap(CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART);
+            ownArtState = 0;
+        }
         if (ownArtState == 0)
             ownArtState = LoadBitmap(World::Moba::IsEclipseMap() ? L"World200\\Eclipse\\MobaMinimapArt.tga" : L"World200\\MobaMinimapArt.tga", CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART, GL_LINEAR, GL_CLAMP_TO_EDGE, false) ? 1 : 2;
         const bool ownArt = ownArtState == 1 && ReadBackBitmapRGBA(CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART, art, aw, ah);
@@ -764,10 +773,12 @@ namespace
     // Data\World200\MobaJungleDoors.txt, one "x y" per line, '#' = comment.
     std::vector<std::pair<int, int>> g_jungleDoors;
     bool g_jungleDoorsLoaded = false;
+    unsigned int g_jungleDoorsArena = 0;
 
     void LoadJungleDoors()
     {
         g_jungleDoorsLoaded = true;
+        g_jungleDoorsArena = World::Moba::ArenaGeneration();
         g_jungleDoors.clear();
         FILE* f = nullptr;
         if (_wfopen_s(&f, MOBA_DATA_PATH(L"MobaJungleDoors.txt"), L"r") != 0 || f == nullptr)
@@ -865,7 +876,7 @@ void SEASON3B::CNewUIMiniMap::RenderCornerMinimap()
     const float vScale = MidOnlyStretch();
     const float zoomHalf = 0.5f / zoom;
     const float zoomHalfV = 0.5f / (zoom * vScale);
-    const float heroV = vScale > 1.f ? MID_LANE_CENTER_V : Hero->Object.Position[0] / (256.f * TERRAIN_SCALE);
+    const float heroV = vScale > 1.f ? MidLaneCentreV() : Hero->Object.Position[0] / (256.f * TERRAIN_SCALE);
     const float zoomCu = std::clamp(Hero->Object.Position[1] / (256.f * TERRAIN_SCALE), zoomHalf, 1.f - zoomHalf);   // u = tile Y
     const float zoomCv = std::clamp(heroV, zoomHalfV, 1.f - zoomHalfV);   // v = tile X
     const float artU0 = zoomCu - zoomHalf, artV0 = zoomCv - zoomHalfV, artSize = 1.f / zoom, artSizeV = 1.f / (zoom * vScale);
@@ -925,7 +936,7 @@ void SEASON3B::CNewUIMiniMap::RenderCornerMinimap()
 
     if (mobaArena && cfg.GetMinimapDoors())
     {
-        if (!g_jungleDoorsLoaded)
+        if (!g_jungleDoorsLoaded || g_jungleDoorsArena != World::Moba::ArenaGeneration())
             LoadJungleDoors();
         MobaMarkers::RenderJungleEntrances(frame, atlases, g_jungleDoors);
     }

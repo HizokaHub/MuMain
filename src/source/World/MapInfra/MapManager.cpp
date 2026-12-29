@@ -1323,6 +1323,13 @@ namespace
         static unsigned char s_raw[N * N];
         static unsigned char s_cov[N * N];
         static int s_state = 0;   // 0 not tried, 1 loaded, 2 missing
+        static unsigned int s_arena = 0;
+        if (s_arena != World::Moba::ArenaGeneration())
+        {
+            s_arena = World::Moba::ArenaGeneration();
+            s_state = 0;
+            memset(s_cov, 0, sizeof(s_cov));
+        }
         if (s_state == 0)
         {
             FILE* rf = nullptr;
@@ -1840,18 +1847,28 @@ void MobaLoadDecorCells(unsigned char* cells) { LoadMobaDecorCells(cells); }
 const unsigned char* MobaRoadCoverageForRouting() { return MobaRoadCoverage(); }
 
 // MOBA fountains (capturable, see MobaFountains.cs on the server): tile x, tile y. 20 % and 80 % of the horizontal road.
-extern const int g_MobaFountains[2][2] = {
-    { World::Moba::IsEclipseMap() ? 46 : 52, World::Moba::IsEclipseMap() ? 127 : 128 },
-    { World::Moba::IsEclipseMap() ? 210 : 184, 127 },
-};
+extern int g_MobaFountains[2][2] = { { 52, 128 }, { 184, 127 } };
 
 extern const int g_MobaTotemCount = 4;
-extern const int g_MobaTotems[4][3] = {
-    { World::Moba::IsEclipseMap() ? 107 : 86, World::Moba::IsEclipseMap() ? 106 : 93, 1 },
-    { World::Moba::IsEclipseMap() ? 149 : 158, World::Moba::IsEclipseMap() ? 106 : 105, 2 },
-    { World::Moba::IsEclipseMap() ? 149 : 150, World::Moba::IsEclipseMap() ? 149 : 162, 3 },
-    { World::Moba::IsEclipseMap() ? 107 : 78, World::Moba::IsEclipseMap() ? 149 : 150, 4 },
-};
+extern int g_MobaTotems[4][3] = { { 86, 93, 1 }, { 158, 105, 2 }, { 150, 162, 3 }, { 78, 150, 4 } };
+
+// The capture points of the arena being loaded (the server's MobaFountains.cs).
+static void ApplyMobaArenaPoints()
+{
+    static const int fountains[2][2][2] = { { { 52, 128 }, { 184, 127 } }, { { 46, 127 }, { 210, 127 } } };
+    static const int totems[2][4][2] = { { { 86, 93 }, { 158, 105 }, { 150, 162 }, { 78, 150 } }, { { 107, 106 }, { 149, 106 }, { 149, 149 }, { 107, 149 } } };
+    const int arena = World::Moba::IsEclipseMap() ? 1 : 0;
+    for (int i = 0; i < 2; ++i)
+    {
+        g_MobaFountains[i][0] = fountains[arena][i][0];
+        g_MobaFountains[i][1] = fountains[arena][i][1];
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+        g_MobaTotems[i][0] = totems[arena][i][0];
+        g_MobaTotems[i][1] = totems[arena][i][1];
+    }
+}
 
 // Lorencia models for the MOBA city (Data\Object1), loaded into slots MOBA_CITY_MODEL_FIRST + index.
 // kind: 1 bonfire (fire), 2 fire light (fire), 4 street light (warm light on the ground); blend = glowing mesh of the model.
@@ -2058,6 +2075,8 @@ namespace
 
 void CMapManager::LoadWorld(int Map)
 {
+    ApplyMobaArenaPoints();
+
     if (Map == 32 && this->WorldActive == 32)
     {
         Map = this->WorldActive = 9;
