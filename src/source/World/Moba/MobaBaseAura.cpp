@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "World/Moba/MobaMapVariant.h"
 
 extern double WorldTime;
 
@@ -19,7 +20,10 @@ namespace
 {
     struct Centre { int x; int y; };
 
-    constexpr Centre CENTRES[] = { { 118, 13 }, { 118, 244 } };  // the blue and the red vendor
+    const Centre CENTRES[] = {
+        { World::Moba::IsEclipseMap() ? 128 : 118, 13 },
+        { World::Moba::IsEclipseMap() ? 128 : 118, World::Moba::IsEclipseMap() ? 242 : 244 },
+    };  // the blue and the red vendor
     constexpr float FLOOR_RADIUS_TILES = 4.75f;                  // same as CASILLAS_DE_RADIO in tools/generar_piso_base_moba.py
     constexpr float TILE_CENTRE = 0.5f;
     constexpr float TWO_PI = 6.2831853f;

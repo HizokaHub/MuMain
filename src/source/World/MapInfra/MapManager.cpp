@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "World/MapInfra/MapManager.h"
+#include "World/Moba/MobaMapVariant.h"
 #include "Camera/CameraMove.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "Audio/DSPlaySound.h"
@@ -1300,7 +1301,7 @@ namespace
     {
         memset(cells, 0, TERRAIN_SIZE * TERRAIN_SIZE);
         FILE* cf = nullptr;
-        if (_wfopen_s(&cf, L"Data\\World200\\MobaDecorCells.bin", L"rb") == 0 && cf != nullptr)
+        if (_wfopen_s(&cf, MOBA_DATA_PATH(L"MobaDecorCells.bin"), L"rb") == 0 && cf != nullptr)
         {
             if (fread(cells, 1, TERRAIN_SIZE * TERRAIN_SIZE, cf) != (size_t)(TERRAIN_SIZE * TERRAIN_SIZE))
                 memset(cells, 0, TERRAIN_SIZE * TERRAIN_SIZE);
@@ -1326,7 +1327,7 @@ namespace
         {
             FILE* rf = nullptr;
             s_state = 2;
-            if (_wfopen_s(&rf, L"Data\\World200\\MobaRoads.bin", L"rb") == 0 && rf != nullptr)
+            if (_wfopen_s(&rf, MOBA_DATA_PATH(L"MobaRoads.bin"), L"rb") == 0 && rf != nullptr)
             {
                 if (fread(s_raw, 1, sizeof(s_raw), rf) == sizeof(s_raw))
                     s_state = 1;
@@ -1458,7 +1459,8 @@ namespace
         int cnt = 0;
         for (int y = 60; y < 205; ++y)
         {
-            for (int x = 112; x <= 120; ++x)
+            const int corridor = World::Moba::IsEclipseMap() ? 124 : 112;
+            for (int x = corridor; x <= corridor + 8; ++x)
             {
                 if (!s_wall[y * N + x]) { sum += s_old[y * N + x]; ++cnt; }
             }
@@ -1605,7 +1607,8 @@ namespace
                 const int cx = (int)(o->Position[0] / TERRAIN_SCALE);
                 const int cy = (int)(o->Position[1] / TERRAIN_SCALE);
                 if (cx < 0 || cy < 0 || cx >= N || cy >= N) continue;
-                if (!MobaKeepObject(o->Type, cx, cy, s_decor)) { o->Live = false; continue; }
+                // The new arena starts bare: none of the Crywolf objects.
+                if (World::Moba::IsEclipseMap() || !MobaKeepObject(o->Type, cx, cy, s_decor)) { o->Live = false; continue; }
                 // The big native grass clumps (types 15-18, scale 1.2+) look like mossy mounds: only keep them
                 // on real wall cells (where they hide the wall edge); on open ground they go.
                 if (MobaIsGrass(o->Type) && o->Scale >= 1.2f)
@@ -1717,7 +1720,7 @@ namespace
 
         std::vector<std::pair<int, int>> doors;
         FILE* df = nullptr;
-        if (_wfopen_s(&df, L"Data\\World200\\MobaJungleDoors.txt", L"r") == 0 && df != nullptr)
+        if (_wfopen_s(&df, MOBA_DATA_PATH(L"MobaJungleDoors.txt"), L"r") == 0 && df != nullptr)
         {
             char line[64];
             while (fgets(line, sizeof(line), df))
@@ -1837,10 +1840,18 @@ void MobaLoadDecorCells(unsigned char* cells) { LoadMobaDecorCells(cells); }
 const unsigned char* MobaRoadCoverageForRouting() { return MobaRoadCoverage(); }
 
 // MOBA fountains (capturable, see MobaFountains.cs on the server): tile x, tile y. 20 % and 80 % of the horizontal road.
-extern const int g_MobaFountains[2][2] = { { 52, 128 }, { 184, 127 } };
+extern const int g_MobaFountains[2][2] = {
+    { World::Moba::IsEclipseMap() ? 46 : 52, World::Moba::IsEclipseMap() ? 127 : 128 },
+    { World::Moba::IsEclipseMap() ? 210 : 184, 127 },
+};
 
 extern const int g_MobaTotemCount = 4;
-extern const int g_MobaTotems[4][3] = { { 86, 93, 1 }, { 158, 105, 2 }, { 150, 162, 3 }, { 78, 150, 4 } };
+extern const int g_MobaTotems[4][3] = {
+    { World::Moba::IsEclipseMap() ? 107 : 86, World::Moba::IsEclipseMap() ? 106 : 93, 1 },
+    { World::Moba::IsEclipseMap() ? 149 : 158, World::Moba::IsEclipseMap() ? 106 : 105, 2 },
+    { World::Moba::IsEclipseMap() ? 149 : 150, World::Moba::IsEclipseMap() ? 149 : 162, 3 },
+    { World::Moba::IsEclipseMap() ? 107 : 78, World::Moba::IsEclipseMap() ? 149 : 150, 4 },
+};
 
 // Lorencia models for the MOBA city (Data\Object1), loaded into slots MOBA_CITY_MODEL_FIRST + index.
 // kind: 1 bonfire (fire), 2 fire light (fire), 4 street light (warm light on the ground); blend = glowing mesh of the model.
@@ -2223,7 +2234,7 @@ void CMapManager::LoadWorld(int Map)
             static unsigned char s_mask[TERRAIN_SIZE * TERRAIN_SIZE];
             unsigned char hdr[3];
             FILE* mfp = nullptr;
-            if (_wfopen_s(&mfp, L"Data\\World200\\MobaWalkMask.att", L"rb") == 0 && mfp != nullptr)
+            if (_wfopen_s(&mfp, MOBA_DATA_PATH(L"MobaWalkMask.att"), L"rb") == 0 && mfp != nullptr)
             {
                 if (fread(hdr, 1, 3, mfp) == 3 && hdr[1] == 255 && hdr[2] == 255
                     && fread(s_mask, 1, sizeof(s_mask), mfp) == sizeof(s_mask))
@@ -2335,14 +2346,17 @@ void CMapManager::LoadWorld(int Map)
         }
 
         ApplyMobaRelief();
-        PlaceMobaWallDecoration();
-        PlaceMobaRoadGrass();
-        PlaceMobaThinWallTrees();
-        PlaceMobaTestModels();
+        if (!World::Moba::IsEclipseMap())
+        {
+            PlaceMobaWallDecoration();
+            PlaceMobaRoadGrass();
+            PlaceMobaThinWallTrees();
+            PlaceMobaTestModels();
+        }
         PlaceMobaTotems();
         PlaceMobaFountains();
-        PlaceMobaFile(L"Data\\World200\\MobaCity.txt");
-        PlaceMobaFile(L"Data\\World200\\MobaDecor.txt");
+        PlaceMobaFile(MOBA_DATA_PATH(L"MobaCity.txt"));
+        PlaceMobaFile(MOBA_DATA_PATH(L"MobaDecor.txt"));
     }
 
     if (gMapManager.InBattleCastle())

@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "World/Moba/MobaLaneWalls.h"
+#include "World/Moba/MobaMapVariant.h"
 #include "I18N/All.h"
 
 #include "UI/NewUI/HUD/NewUIMiniMap.h"
@@ -460,7 +461,7 @@ namespace
     // The formats which play the middle lane only (1v1, ARAM; the server walls the side lanes off) show just that lane: the
     // window of the art is a narrow strip around the lane (tile X = 118), drawn this many times wider than it really is.
     constexpr float MID_ONLY_STRETCH = 5.f;
-    constexpr float MID_LANE_CENTER_V = 118.5f / 256.f;   // v = tile X / 256
+    const float MID_LANE_CENTER_V = (World::Moba::IsEclipseMap() ? 128.5f : 118.5f) / 256.f;   // v = tile X / 256
 
     float MidOnlyStretch()
     {
@@ -675,7 +676,7 @@ namespace
         // The arena's own art (ground + the real roads) when the file exists; otherwise the Crywolf art, filtered.
         static int ownArtState = 0;   // 0 not tried, 1 loaded, 2 missing
         if (ownArtState == 0)
-            ownArtState = LoadBitmap(L"World200\\MobaMinimapArt.tga", CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART, GL_LINEAR, GL_CLAMP_TO_EDGE, false) ? 1 : 2;
+            ownArtState = LoadBitmap(World::Moba::IsEclipseMap() ? L"World200\\Eclipse\\MobaMinimapArt.tga" : L"World200\\MobaMinimapArt.tga", CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART, GL_LINEAR, GL_CLAMP_TO_EDGE, false) ? 1 : 2;
         const bool ownArt = ownArtState == 1 && ReadBackBitmapRGBA(CNewUIMiniMap::IMAGE_MINIMAP_MOBA_ART, art, aw, ah);
         if (!ownArt)
             ReadBackBitmapRGBA(CNewUIMiniMap::IMAGE_MINIMAP_INTERFACE, art, aw, ah);
@@ -769,7 +770,7 @@ namespace
         g_jungleDoorsLoaded = true;
         g_jungleDoors.clear();
         FILE* f = nullptr;
-        if (_wfopen_s(&f, L"Data\\World200\\MobaJungleDoors.txt", L"r") != 0 || f == nullptr)
+        if (_wfopen_s(&f, MOBA_DATA_PATH(L"MobaJungleDoors.txt"), L"r") != 0 || f == nullptr)
             return;
         char line[64];
         while (fgets(line, sizeof(line), f))
